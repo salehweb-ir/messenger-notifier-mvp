@@ -1,0 +1,145 @@
+/* =========================================
+   My Messenger Notifier – Admin Styles
+   ========================================= */
+
+:root {
+  --mni-primary: #0073aa;
+  --mni-primary-hover: #005a87;
+  --mni-border: #ccd0d4;
+  --mni-bg-white: #fff;
+  --mni-bg-light: #f8f9fa;
+  --mni-radius: 6px;
+  --mni-transition: 0.2s ease;
+}
+
+/* کارت کلی */
+.mni-card {
+  background: var(--mni-bg-white);
+  border: 1px solid var(--mni-border);
+  border-radius: var(--mni-radius);
+  padding: 20px;
+  margin: 20px 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+/* بخش پیام‌رسان‌ها */
+.mni-messenger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f1;
+}
+.mni-messenger-row:last-child {
+  border-bottom: none;
+}
+
+.mni-messenger-label {
+  min-width: 120px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.mni-messenger-input {
+  flex: 1;
+  min-width: 250px;
+  padding: 6px 10px;
+  border: 1px solid var(--mni-border);
+  border-radius: 4px;
+}
+
+/* استایل اختصاصی برای inputهای LTR */
+.mni-ltr {
+  direction: ltr;
+  text-align: left;
+}
+
+/* جعبه ویژگی‌ها */
+.mni-feature-box {
+  background: var(--mni-bg-light);
+  border: 1px solid #e2e4e7;
+  border-radius: var(--mni-radius);
+  padding: 15px;
+  margin: 10px 0;
+  transition: box-shadow var(--mni-transition);
+}
+.mni-feature-box:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.mni-feature-box h3 {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+/* دسته‌بندی‌ها */
+.mni-category-section {
+  background: var(--mni-bg-white);
+  border: 1px solid var(--mni-border);
+  border-radius: var(--mni-radius);
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.mni-category-title {
+  margin: 0 0 15px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* دکمه تست */
+#mni_test_connection {
+  margin-top: 10px;
+}
+
+#mni_test_result {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 6px 12px;
+  border-radius: var(--mni-radius);
+  font-weight: 500;
+}
+
+.mni-test-success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.mni-test-error {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+/* تب‌ها */
+.mni-nav-tab-wrapper {
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--mni-border);
+}
+
+/* وضعیت لایسنس */
+.mni-license-status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Responsive */
+@media (max-width: 782px) {
+  .mni-messenger-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .mni-messenger-input {
+    width: 100%;
+  }
+}
