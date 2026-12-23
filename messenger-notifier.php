@@ -20,7 +20,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constant
-define('MNI_FREE_VERSION', '1.0.0');
+define('MNI_FREE_VERSION', '2.0.0');
 define('MNI_FREE_PATH', plugin_dir_path(__FILE__));
 define('MNI_FREE_URL', plugin_dir_url(__FILE__));
 define('MNI_FREE_BASENAME', plugin_basename(__FILE__));
