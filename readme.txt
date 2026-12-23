@@ -13,7 +13,7 @@ Connect WordPress to Iranian messengers (Bale & Eitaa) and receive instant notif
 
 == Description ==
 
-**My Messenger Notifier** sends real‑time WordPress event notifications directly to your Bale or Eitaa messenger. No more checking the dashboard – you'll know what's happening on your site instantly.
+**Messenger Notifier** sends real‑time WordPress event notifications directly to your Bale or Eitaa messenger. No more checking the dashboard – you'll know what's happening on your site instantly.
 
 > **With us, you'll be informed faster than your site events! 🏎**
 
