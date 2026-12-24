@@ -6,11 +6,11 @@
  * Author: Salehweb
  * Author URI: https://salehweb.ir
  * Plugin URI: https://eitaa.com/messengernotifier
- * License: GPL v2 or later
- * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * License: GPL v3
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
  * Text Domain: messenger-notifier
  * Domain Path: /languages
- * Requires at least: 5.8
+ * Requires at least: 7.0
  * Requires PHP: 7.4
  */
 
@@ -47,46 +47,27 @@ require_once MNI_FREE_PATH . 'public/hooks.php';
  */
 function mni_free_init() {
     // Load translator
-    load_plugin_textdomain(
-        'mni_free',
-        false,
-        dirname(MNI_FREE_BASENAME) . '/languages'
-    );
-    
+    load_plugin_textdomain('mni_free',false,dirname(MNI_FREE_BASENAME) . '/languages');
+}
+add_action('plugins_loaded', 'mni_free_init');
+
     // Activation/Deactivation hook
     register_activation_hook(__FILE__, 'mni_free_activate');
     register_deactivation_hook(__FILE__, 'mni_free_deactivate');
-}
-add_action('plugins_loaded', 'mni_free_init');
 
 /**
 * Function Executed when the plugin is Activated
  */
 function mni_free_activate() {
-    // Default settings
-    $default_settings = array(
-        'mni_free_messenger' => 'bale',
-        'mni_free_bot_token' => '',
-        'mni_free_chat_id' => '',
-        'mni_free_enable_post_publish' => 'yes',
-        'mni_free_enable_user_register' => 'yes',
-        'mni_free_enable_core_update' => 'yes',
-    );
-    
-    foreach ($default_settings as $key => $value) {
-        if (false === get_option($key)) {
-            update_option($key, $value);
-        }
+    if (false === get_option(MNI_SETTINGS)) {
+        add_option(MNI_SETTINGS, mni_get_default_settings());
+        add_option('mni_settings_version', MNI_SETTINGS_VERSION);
     }
-    
-    // Add custom capabilities if needed
-    // flush_rewrite_rules() if needed
 }
 
 /**
 * Function Executed when the plugin is Deactivated
 */
 function mni_free_deactivate() {
-    // Clear If needed
-    // Note: Do not clear Settings (to preserve user Data)
+    wp_clear_scheduled_hook('mni_daily_update_check');
 }
