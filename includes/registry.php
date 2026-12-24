@@ -60,7 +60,7 @@ function mni_get_core_features() {
             'label'    => __('سفارش جدید ووکامرس', 'mni-free'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/woocommerce/new-order.php',
             'function' => 'mni_feature_woo_new_order_init',
-            'hook'     => array('name' => 'woocommerce/woocommerce.php', 'type' => ''),
+            'hook'     => array('name' => 'WooCommerce', 'type' => 'class'),
             'category' => 'woocommerce',
         ),
     );
@@ -139,31 +139,14 @@ function mni_load_all_integrations() {
 add_action('init', 'mni_load_all_integrations', 5);
 
 function mni_load_features() {
-    $features = mni_get_enabled_features();
-    
-    foreach ($features as $key => $feature) {
-        $hook = $feature['hook'];
-        
-        if (!empty($hook['name'])) {
-            if (!mni_is_hook_available($hook)) {
-                continue;
-            }
-            
-            add_action($hook['name'], function() use ($feature, $key) {
-                if (file_exists($feature['file'])) {
-                    require_once $feature['file'];
-                    if (function_exists($feature['function'])) {
-                        call_user_func($feature['function']);
-                    }
-                }
-            });
-        } else {
-            if (file_exists($feature['file'])) {
-                require_once $feature['file'];
-                if (function_exists($feature['function'])) {
-                    call_user_func($feature['function']);
-                }
-            }
+    foreach (mni_get_enabled_features() as $feature) {
+        // hook فقط پیش‌نیاز ویژگی است، نه نام اکشن
+        if (!mni_is_hook_available($feature['hook']) || !file_exists($feature['file'])) {
+            continue;
+        }
+        require_once $feature['file'];
+        if (function_exists($feature['function'])) {
+            call_user_func($feature['function']);
         }
     }
 }
