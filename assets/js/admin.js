@@ -13,17 +13,16 @@
 
       // جمع‌آوری مقادیر فرم
       const messengers = {};
-      $('.mni-messenger-row').each(function() {
-        const key = $(this).data('messenger-key'); // باید این data attribute را در HTML بگذاریم
-        if (!key) return;
-        const enabled = $(this).find('input[name*="[enabled]"]').is(':checked') ? 1 : 0;
-        const token = $(this).find('input[name*="[bot_token]"]').val().trim();
-        const chatId = $(this).find('input[name*="[chat_id]"]').val().trim();
-        messengers[key] = {
-          enabled: enabled,
-          bot_token: token,
-          chat_id: chatId
-        };
+      $('input[name^="mni_settings[messengers]"]').each(function() {
+        const match = this.name.match(/\[messengers\]\[([^\]]+)\]\[([^\]]+)\]/);
+        if (!match) return;
+        const key = match[1], field = match[2];
+        messengers[key] = messengers[key] || {};
+        if (field === 'enabled') {
+          if (this.checked) messengers[key].enabled = 1;
+        } else {
+          messengers[key][field] = this.value.trim();
+        }
       });
 
       $btn.prop('disabled', true).text('⏳ در حال تست...');
