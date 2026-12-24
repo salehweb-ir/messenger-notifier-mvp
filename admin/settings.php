@@ -1,8 +1,6 @@
 <?php
 /**
- * صفحه تنظیمات افزونه (نسخه رایگان)
- * هیچ کدی از نسخه پرو در این فایل وجود ندارد.
- *
+ * settings page
  * @package MniFree
  */
 
@@ -39,55 +37,42 @@ function mni_register_settings() {
 }
 add_action('admin_init', 'mni_register_settings');
 
+/**
+ * sanitizing settings before save
+ */
 function mni_sanitize_settings($input) {
-    $current = mni_get_all_settings();
-    $output  = array();
+    $output = get_option(MNI_SETTINGS, array());
+    $output = is_array($output) ? $output : array();
 
-    if (isset($input['messengers']) && is_array($input['messengers'])) {
-        $allowed_messengers = array_keys(mni_get_messengers());
-        foreach ($input['messengers'] as $key => $data) {
-            if (in_array($key, $allowed_messengers)) {
-                $output['messengers'][$key] = array(
-                    'enabled'   => isset($data['enabled']) ? 1 : 0,
-                    'bot_token' => sanitize_text_field(isset($data['bot_token']) ? $data['bot_token'] : ''),
-                    'chat_id'   => sanitize_text_field(isset($data['chat_id']) ? $data['chat_id'] : ''),
-                );
-            }
-        }
+    if (!is_array($input)) {
+        return $output;
     }
 
-    if (isset($input['features']) && is_array($input['features'])) {
-        $all_features = mni_get_features();
-        $all_roles    = array_keys(wp_roles()->get_names());
-
-        foreach ($input['features'] as $feature_key => $data) {
-            if (isset($all_features[$feature_key])) {
-                $output['features'][$feature_key]['enabled'] = isset($data['enabled']) ? 1 : 0;
-                $output['features'][$feature_key]['channels'] = array();
-                if (isset($data['channels']) && is_array($data['channels'])) {
-                    $allowed = array_keys(mni_get_messengers());
-                    foreach ($data['channels'] as $ch) {
-                        if (in_array($ch, $allowed)) {
-                            $output['features'][$feature_key]['channels'][] = sanitize_text_field($ch);
-                        }
-                    }
-                }
-                $output['features'][$feature_key]['roles'] = array();
-                if (isset($data['roles']) && is_array($data['roles'])) {
-                    foreach ($all_roles as $role_key) {
-                        $output['features'][$feature_key]['roles'][$role_key] =
-                            isset($data['roles'][$role_key]) ? 1 : 0;
-                    }
-                }
-            }
+    foreach (array_keys(mni_get_messengers()) as $key) {
+        if (!isset($input['messengers'][$key])) {
+            continue;
         }
+        $data = $input['messengers'][$key];
+        $output['messengers'][$key] = array(
+            'enabled'   => !empty($data['enabled']) ? 1 : 0,
+            'bot_token' => sanitize_text_field(isset($data['bot_token']) ? $data['bot_token'] : ''),
+            'chat_id'   => sanitize_text_field(isset($data['chat_id']) ? $data['chat_id'] : ''),
+        );
     }
 
-    return array_merge($current, $output);
+    foreach (mni_get_features() as $key => $feature) {
+        // تنظیمات ویژگی‌هایی که در فرم نیستند حفظ می‌شود
+        if (!mni_is_hook_available($feature['hook'])) {
+            continue;
+        }
+        $output['features'][$key]['enabled'] = !empty($input['features'][$key]['enabled']) ? 1 : 0;
+    }
+
+    return $output;
 }
 
 /**
- * اطلاعات ظاهری هر دسته (آیکون و رنگ)
+ * theme information of each category (color and icon)
  */
 function mni_get_category_style($category) {
     $styles = array(
@@ -101,7 +86,7 @@ function mni_get_category_style($category) {
 }
 
 /**
- * گروه‌بندی ویژگی‌ها بر اساس category
+ * group features by category
  */
 function mni_group_features_by_category($features) {
     $grouped = array();
@@ -113,7 +98,7 @@ function mni_group_features_by_category($features) {
 }
 
 /**
- * فقط ویژگی‌هایی را برمی‌گرداند که hook آنها در دسترس است
+ * only return features which their hook is available
  */
 function mni_filter_available_features($features) {
     $available = array();
@@ -127,11 +112,11 @@ function mni_filter_available_features($features) {
 
 function mni_render_settings_page() {
     $messengers = mni_get_messengers();
-    $features   = mni_get_features();               // همه ویژگی‌ها (رایگان + پرو)
-    $features   = mni_filter_available_features($features); // فقط ویژگی‌های در دسترس
+    $features   = mni_get_features();    //all features
+    $features   = mni_filter_available_features($features); // only available features
     $grouped    = mni_group_features_by_category($features);
 
-    // ترتیب نمایش دلخواه دسته‌ها
+    // order display categories
     $order = array('core', 'woocommerce', 'rankmath', 'wordfence');
     $sorted = array();
     foreach ($order as $cat) {
@@ -160,7 +145,7 @@ function mni_render_settings_page() {
         <form method="post" action="options.php">
             <?php settings_fields('mni_settings_group'); ?>
 
-            <!-- ==================== پیام‌رسان‌ها ==================== -->
+            <!-- ==================== messengers ==================== -->
             <div class="mni-section" style="background:#fff; border:1px solid #ccd0d4; padding:20px; margin:20px 0; border-radius:4px;">
                 <h2 style="margin-top:0;"><?php esc_html_e('📡 پیام‌رسان‌ها', 'mni-free'); ?></h2>
                 <p class="description"><?php esc_html_e('اعلان‌ها به طور خودکار به همه پیام‌رسان‌های فعال ارسال می‌شوند.', 'mni-free'); ?></p>
@@ -207,7 +192,7 @@ function mni_render_settings_page() {
                 <span id="mni_test_result" style="margin-right:10px; display:none;"></span>
             </div>
 
-            <!-- ==================== ویژگی‌ها (دسته‌بندی هوشمند) ==================== -->
+            <!-- ==================== categorize features ==================== -->
             <?php if (empty($sorted)): ?>
                 <p><?php esc_html_e('هیچ ویژگی قابل استفاده‌ای یافت نشد.', 'mni-free'); ?></p>
             <?php else: ?>
@@ -224,7 +209,7 @@ function mni_render_settings_page() {
                         <p class="description" style="margin-bottom:15px;"><?php echo esc_html(implode(' ', $desc_parts)); ?></p>
                         
                         <?php foreach ($cat_features as $feature_key => $feature): 
-                            // فیلتر برای تعیین صفات باکس ویژگی
+                            // filter hook for features checkbox attributes
                             $box_attributes = apply_filters('mni_feature_box_attributes', array(
                                 'class' => 'mni-feature-box',
                                 'style' => 'background:#f8f9fa; border:1px solid #e2e4e7; padding:15px; margin:10px 0; border-radius:4px;',
@@ -247,7 +232,6 @@ function mni_render_settings_page() {
                                     <?php 
                                     /**
                                      * Action: mni_feature_label_extra
-                                     * نسخه پرو می‌تواند نشان PRO یا سایر اطلاعات را اضافه کند.
                                      */
                                     do_action('mni_feature_label_extra', $feature_key, $feature);
                                     ?>
@@ -262,7 +246,7 @@ function mni_render_settings_page() {
         </form>
     </div>
     <?php
-	// بارگذاری CSS و JS
+	// loading css & js
 wp_enqueue_style(
     'mni-admin-style',
     MNI_FREE_URL . 'assets/css/admin.css',
@@ -278,7 +262,7 @@ wp_enqueue_script(
     true
 );
 
-// nonce برای AJAX
+// create nonce for ajax
 $ajax_nonce = wp_create_nonce('mni_test_connection_nonce');
 echo '<input type="hidden" id="mni_ajax_nonce" value="' . esc_attr($ajax_nonce) . '" />';
 }
