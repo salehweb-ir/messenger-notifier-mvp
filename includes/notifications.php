@@ -10,34 +10,28 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * ارسال یک اعلان به همه پیام‌رسان‌های فعال
- * دیگر نیازی به channels در تنظیمات نیست - خودکار به همه فعال‌ها ارسال میشه
- *
- * @param string $feature_key کلید ویژگی
- * @param string $message     متن پیام
- * @return array              نتیجه ارسال به تفکیک پیام‌رسان
+ * Send a message to the active messengers
  */
 function mni_send_notification($feature_key, $message) {
-    $results           = array();
-    $active_messengers = mni_get_active_messengers();
-    $all_messengers    = mni_get_messengers();
+    $results = array();
+    $all     = mni_get_messengers();
+    $active  = mni_get_active_messengers();
 
-    // ارسال به همه پیام‌رسان‌های فعال
-    foreach ($active_messengers as $channel => $config) {
-        if (!isset($all_messengers[$channel]['function'])) {
-            mni_log("تابع ارسال برای {$channel} تعریف نشده.");
+    // نسخه رایگان: یک پیام‌رسان. نسخه Pro با این فیلتر تعداد را بالا می‌برد
+    $limit  = (int) apply_filters('mni_max_messengers', 1);
+    $active = array_slice($active, 0, $limit, true);
+
+    // نسخه Pro می‌تواند پیام را جزئی‌تر کند
+    $message = apply_filters('mni_notification_message', $message, $feature_key);
+
+    foreach (array_keys($active) as $channel) {
+        $function = isset($all[$channel]['function']) ? $all[$channel]['function'] : '';
+        if (!$function || !function_exists($function)) {
+            mni_log("تابع ارسال برای {$channel} وجود ندارد.");
+            $results[$channel] = false;
             continue;
         }
-
-        $send_function = $all_messengers[$channel]['function'];
-
-        if (function_exists($send_function)) {
-            $result = call_user_func($send_function, $message);
-            $results[$channel] = $result !== false;
-        } else {
-            mni_log("تابع {$send_function} وجود ندارد.");
-            $results[$channel] = false;
-        }
+        $results[$channel] = call_user_func($function, $message) !== false;
     }
 
     return $results;
