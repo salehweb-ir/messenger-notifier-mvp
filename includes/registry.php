@@ -1,18 +1,24 @@
 <?php
 /**
- * رجیستری مرکزی افزونه (نسخه رایگان)
+ * Central registry of the free version: defines messengers and features
+ * and loads the files they need.
  *
  * @package MniFree
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
-$_mni_features = array();
-
+/**
+ * Get the supported messengers.
+ * Other plugins can add messengers with 'mni_register_messengers'.
+ *
+ * @return array Messenger key => label, file and send function
+ */
 function mni_get_messengers() {
-    return array(
+    return apply_filters('mni_register_messengers', array(
         'eitaa' => array(
             'label'    => __('ایتا', 'mni-free'),
             'file'     => MNI_FREE_PATH . 'includes/messenger/eitaa.php',
@@ -23,9 +29,17 @@ function mni_get_messengers() {
             'file'     => MNI_FREE_PATH . 'includes/messenger/bale.php',
             'function' => 'mni_send_message_bale',
         ),
-    );
+    ));
 }
 
+/**
+ * Get the built-in features of the free version.
+ *
+ * The 'hook' item is the feature's dependency (e.g. the WooCommerce class),
+ * not an action name. An empty name means no dependency.
+ *
+ * @return array Feature key => definition
+ */
 function mni_get_core_features() {
     return array(
         'comment' => array(
@@ -66,18 +80,21 @@ function mni_get_core_features() {
     );
 }
 
+/**
+ * Get all registered features.
+ * Other plugins (e.g. Pro) can add features with 'mni_register_features'.
+ *
+ * @return array
+ */
 function mni_get_features() {
-    global $_mni_features;
-    
-    if (empty($_mni_features)) {
-        $_mni_features = mni_get_core_features();
-    }
-    
-    $_mni_features = apply_filters('mni_register_features', $_mni_features);
-    
-    return $_mni_features;
+    return apply_filters('mni_register_features', mni_get_core_features());
 }
 
+/**
+ * Get the features enabled in the settings.
+ *
+ * @return array
+ */
 function mni_get_enabled_features() {
     $all_features = mni_get_features();
     $enabled = array();
@@ -88,7 +105,6 @@ function mni_get_enabled_features() {
         if (!empty($feature_config['enabled'])) {
             $enabled[$key] = array_merge($feature, array(
                 'channels' => isset($feature_config['channels']) ? $feature_config['channels'] : array(),
-                'roles'    => isset($feature_config['roles']) ? $feature_config['roles'] : array(),
             ));
         }
     }
@@ -96,6 +112,12 @@ function mni_get_enabled_features() {
     return $enabled;
 }
 
+/**
+ * Check whether a feature's dependency is available.
+ *
+ * @param array $hook 'name' and 'type': 'class', 'function' or plugin path
+ * @return bool
+ */
 function mni_is_hook_available($hook) {
     if (empty($hook['name'])) {
         return true;
@@ -114,6 +136,12 @@ function mni_is_hook_available($hook) {
     return is_plugin_active($hook['name']);
 }
 
+/**
+ * Load one integration file per feature category, if it exists.
+ * Falls back to the Pro directory when MNI_PRO_PATH is defined.
+ *
+ * @return void
+ */
 function mni_load_all_integrations() {
     $features = mni_get_features();
     $loaded   = array();
@@ -138,9 +166,14 @@ function mni_load_all_integrations() {
 }
 add_action('init', 'mni_load_all_integrations', 5);
 
+/**
+ * Load and initialize every enabled feature whose dependency is available.
+ *
+ * @return void
+ */
 function mni_load_features() {
     foreach (mni_get_enabled_features() as $feature) {
-        // hook فقط پیش‌نیاز ویژگی است، نه نام اکشن
+        // 'hook' is only a dependency check, not an action name.
         if (!mni_is_hook_available($feature['hook']) || !file_exists($feature['file'])) {
             continue;
         }
@@ -152,6 +185,11 @@ function mni_load_features() {
 }
 add_action('init', 'mni_load_features', 20);
 
+/**
+ * Load the files of the active messengers only.
+ *
+ * @return void
+ */
 function mni_load_messengers() {
     $all_messengers = mni_get_messengers();
     $active = mni_get_active_messengers();
