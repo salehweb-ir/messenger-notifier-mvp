@@ -18,83 +18,46 @@ function mni_feature_comment_init() {
 }
 
 /**
- * پردازش نظر جدید ثبت‌شده
+ * Handle a newly posted comment
  *
- * @param int        $comment_id       شناسه نظر
- * @param int|string $comment_approved وضعیت تأیید (1, 0, 'spam')
- * @param array      $commentdata      داده‌های خام نظر
+ * @param int        $comment_id       Comment ID
+ * @param int|string $comment_approved Approval status (1, 0, 'spam', 'trash')
+ * @param array      $commentdata      Raw comment data
  */
 function mni_handle_comment_posted($comment_id, $comment_approved, $commentdata) {
     $feature_key = 'comment';
 
-    // بررسی فعال بودن ویژگی
-    if (!mni_get_setting("features.{$feature_key}.enabled", 0)) {
+    if (!mni_get_setting("features.{$feature_key}.enabled", 0)
+        || in_array($comment_approved, array('spam', 'trash'), true)) {
         return;
     }
 
-    // دریافت آبجکت کامل نظر
     $comment = get_comment($comment_id);
     if (!$comment) {
         return;
     }
 
-    // دریافت عنوان پست مادر
-    $post_title = '';
-    if (!empty($comment->comment_post_ID)) {
-        $post_title = get_the_title($comment->comment_post_ID);
-    }
-
-    // تعیین برچسب وضعیت
-    $status_label = mni_get_comment_status_label($comment_approved);
-
-    // ساخت متن خلاصه‌ی نظر
-    $content = wp_strip_all_tags($comment->comment_content);
-    $content = mb_strimwidth($content, 0, 150, '...');
-
-    // لینک مستقیم به نظر
-    $comment_link = get_comment_link($comment);
-
-    // ساخت پیام اصلی
+    $title   = get_the_title($comment->comment_post_ID);
     $message = sprintf(
         "💬 %s\n\n👤 %s\n📧 %s\n📝 %s\n📌 %s\n🔗 %s",
-        !empty($post_title) ? '📄 ' . $post_title : __('دیدگاه جدید', 'mni-free'),
+        $title ? '📄 ' . $title : __('دیدگاه جدید', 'mni-free'),
         $comment->comment_author,
         $comment->comment_author_email,
-        $content,
-        $status_label,
-        $comment_link
+        mb_strimwidth(wp_strip_all_tags($comment->comment_content), 0, 150, '...'),
+        mni_get_comment_status_label($comment_approved),
+        get_comment_link($comment)
     );
 
-    // اضافه کردن لینک‌های مدیریت برای نظرات در انتظار تأیید
-    if ((int) $comment_approved === 0) {
-        $nonce = wp_create_nonce("approve-comment_$comment_id");
-        
-        $message .= "\n\n⚠️ " . __('این نظر در انتظار تأیید است.', 'mni-free') . "\n";
-        $message .= "✅ " . sprintf(
-            __('تأیید: %s', 'mni-free'),
-            admin_url("comment.php?action=approve&c={$comment_id}&_wpnonce={$nonce}")
-        ) . "\n";
-        $message .= "🚫 " . sprintf(
-            __('اسپم: %s', 'mni-free'),
-            admin_url("comment.php?action=spam&c={$comment_id}&_wpnonce={$nonce}")
-        ) . "\n";
-        $message .= "🗑️ " . sprintf(
-            __('حذف: %s', 'mni-free'),
-            admin_url("comment.php?action=trash&c={$comment_id}&_wpnonce={$nonce}")
-        ) . "\n";
+    if ((string) $comment_approved === '0') {
+        // این لینک‌ها صفحه تأیید وردپرس را باز می‌کنند و nonce لازم ندارند
+        $base     = admin_url("comment.php?c={$comment_id}&action=");
+        $message .= "\n\n✅ تأیید: {$base}approve\n🚫 اسپم: {$base}spam\n🗑️ حذف: {$base}trash";
     }
 
-    // اضافه کردن اطلاعات سایت و زمان
-    $message .= "\n📅 " . current_time('Y/m/d H:i:s');
+    $message .= "\n\n📅 " . current_time('Y/m/d H:i:s');
     $message .= "\n🌐 " . get_bloginfo('name');
+    $message .= "\n\n" . mni_get_hashtags($feature_key);
 
-    // اضافه کردن هشتگ‌ها
-    $hashtags = mni_get_hashtags($feature_key);
-    if (!empty($hashtags)) {
-        $message .= "\n\n" . $hashtags;
-    }
-
-    // ارسال اعلان
     mni_send_notification($feature_key, $message);
 }
 
