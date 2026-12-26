@@ -1,23 +1,24 @@
 <?php
 /**
- * Plugin Main functions
+ * Core functions: default settings, reading settings and migration.
  *
  * @package MniFree
  */
 
-// Prevent Direct access
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * The Current version of the settings Structure
- * With fundamental changes in the Structure, This number will Increase.
+ * Current version of the settings structure.
+ * Increase it when the structure changes, so the migration runs.
  */
 define('MNI_SETTINGS_VERSION', '1.0.0');
 
 /**
- * Plugin Defalut settings
+ * Get the default plugin settings.
+ * Every messenger and feature is disabled by default.
  *
  * @return array
  */
@@ -39,7 +40,6 @@ function mni_get_default_settings() {
         $default_features[$key] = array(
             'enabled'   => 0,
             'channels'  => array(),
-            'roles'     => array(),
         );
     }
 
@@ -51,10 +51,10 @@ function mni_get_default_settings() {
 }
 
 /**
- 
+ * Get a single setting value.
  *
- * @param string $key     Setting key (may be dotted: 'messengers.bale.enabled')
- * @param mixed  $default Default value if not set.
+ * @param string $key     Setting key, may be dotted: 'messengers.bale.enabled'
+ * @param mixed  $default Value returned if the setting is not set
  * @return mixed
  */
 function mni_get_setting($key, $default = null) {
@@ -84,7 +84,7 @@ function mni_get_setting($key, $default = null) {
 }
 
 /**
- * Get the entire configuration array (combining defaults and dynamic roles)
+ * Get all settings: saved values merged over the defaults.
  *
  * @return array
  */
@@ -92,76 +92,15 @@ function mni_get_all_settings() {
     $defaults = mni_get_default_settings();
     $settings = get_option(MNI_SETTINGS, array());
     
-    // Initial composition
-    $merged = mni_array_merge_recursive($defaults, $settings);
-    
-    // Dynamic injection of new roles
-    $merged['features'] = mni_inject_dynamic_roles($merged['features']);
-    
-    return $merged;
+    // Merge saved settings over the defaults.
+    return mni_array_merge_recursive($defaults, $settings);
 }
 
 /**
- * Inject new roles into feature settings
- * Roles added by plugins or custom code are automatically detected and added
+ * Merge saved settings over the defaults, keeping nested arrays.
  *
- * @param array $features
- * @return array
- */
-function mni_inject_dynamic_roles($features) {
-    // Get all available roles in WordPress
-    $all_roles = wp_roles()->get_names();
-    
-    foreach ($features as $feature_key => &$feature_config) {
-        // If roles is empty, add all roles with a value of 1 (enabled).
-        if (empty($feature_config['roles'])) {
-            foreach ($all_roles as $role_key => $role_label) {
-                $feature_config['roles'][$role_key] = 1;
-            }
-        } else {
-            // Find and add new roles that are not in the settings.
-            foreach ($all_roles as $role_key => $role_label) {
-                if (!isset($feature_config['roles'][$role_key])) {
-                    $feature_config['roles'][$role_key] = 1;
-                }
-            }
-            
-            // Delete roles that no longer exist.
-            foreach ($feature_config['roles'] as $role_key => $value) {
-                if (!isset($all_roles[$role_key])) {
-                    unset($feature_config['roles'][$role_key]);
-                }
-            }
-        }
-    }
-    unset($feature_config); // Stop referral
-    
-    return $features;
-}
-
-/**
- * Get a list of available roles (for use in the settings form)
- *
- * @return array
- */
-function mni_get_all_roles() {
-    $roles = wp_roles()->get_names();
-    
-    // Translate default WordPress roles
-    $translated_roles = array();
-    foreach ($roles as $key => $label) {
-        $translated_roles[$key] = translate_user_role($label);
-    }
-    
-    return $translated_roles;
-}
-
-
-/**
- * Recursive combination of arrays (to preserve multidimensional structure)
- *
- * @param array $defaults Array of default values
- * @param array $settings Array of stored values
+ * @param array $defaults Default values
+ * @param array $settings Saved values
  * @return array
  */
 function mni_array_merge_recursive($defaults, $settings) {
@@ -179,9 +118,9 @@ function mni_array_merge_recursive($defaults, $settings) {
 }
 
 /**
- * Get a list of active messengers
+ * Get messengers that are enabled and have both a bot token and a chat ID.
  *
- * @return array
+ * @return array Messenger key => config
  */
 function mni_get_active_messengers() {
     $messengers = mni_get_setting('messengers', array());
@@ -197,44 +136,10 @@ function mni_get_active_messengers() {
 }
 
 /**
- * بررسی کن آیا یک ویژگی برای کاربر فعلی مجاز هست یا نه
+ * Migrate settings saved by older versions to the current structure.
+ * Runs on admin_init and only when the stored version is older.
  *
- * @param string $feature_key
- * @param int    $user_id 
- * @return bool
- */
-function mni_is_feature_allowed_for_user($feature_key, $user_id = 0) {
-    if (!$user_id) {
-        $user_id = get_current_user_id();
-    }
-    
-    if (!$user_id) {
-        return false;
-    }
-    
-    $user = get_userdata($user_id);
-    $feature = mni_get_setting("features.{$feature_key}", array());
-    
-    if (empty($feature['enabled'])) {
-        return false;
-    }
-    
-    
-    $allowed_roles = isset($feature['roles']) ? $feature['roles'] : array();
-    $user_roles = $user->roles;
-    
-    foreach ($user_roles as $role) {
-        // New role not in settings → Auto-allowed
-        if (isset($allowed_roles[$role]) && $allowed_roles[$role]) {
-            return true;
-        }
-    }
-    
-    return false;
-}
-
-/**
- * Migrating settings from old versions to new ones
+ * @return void
  */
 function mni_migrate_settings() {
     $current_version = get_option('mni_settings_version', '0.0.0');
@@ -242,7 +147,7 @@ function mni_migrate_settings() {
     if (version_compare($current_version, MNI_SETTINGS_VERSION, '<')) {
         $settings = get_option('mni_settings', array());
         
-        // Migrating from version 0 to 1.0.0 (flat structure to new structure)
+        // From 0.x to 1.0.0: flat structure to nested structure.
         if (version_compare($current_version, '1.0.0', '<')) {
             $old_settings = get_option('mni_settings', array());
             
@@ -275,36 +180,8 @@ function mni_migrate_settings() {
             }
         }
         
-        // update version
+        // Store the new version so the migration does not run again.
         update_option('mni_settings_version', MNI_SETTINGS_VERSION);
     }
 }
 add_action('admin_init', 'mni_migrate_settings');
-
-/**
- * Get Messenger label
- *
- * @param string $messenger_key messenger key
- * @return string
- */
-function mni_get_messenger_label($messenger_key) {
-    $messengers = mni_get_messengers();
-    if (isset($messengers[$messenger_key])) {
-        return $messengers[$messenger_key]['label'];
-    }
-    return $messenger_key;
-}
-
-/**
- * Get Feature Key
- *
- * @param string $feature_key Feature key
- * @return string
- */
-function mni_get_feature_label($feature_key) {
-    $features = mni_get_features();
-    if (isset($features[$feature_key])) {
-        return $features[$feature_key]['label'];
-    }
-    return $feature_key;
-}
