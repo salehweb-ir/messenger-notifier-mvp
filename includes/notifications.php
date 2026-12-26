@@ -1,44 +1,53 @@
 <?php
 /**
- * مدیریت ارسال اعلان‌ها
+ * Notifications: build the message text and send it.
  *
  * @package MniFree
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Send a message to the active messengers
+ * Send a notification to the first active messenger.
+ *
+ * @param string $feature_key Feature key
+ * @param string $message     Message text
+ * @return array Messenger key => success
  */
 function mni_send_notification($feature_key, $message) {
     $results = array();
     $all     = mni_get_messengers();
     $active  = mni_get_active_messengers();
-
-    // نسخه رایگان: یک پیام‌رسان. نسخه Pro با این فیلتر تعداد را بالا می‌برد
-    $limit  = (int) apply_filters('mni_max_messengers', 1);
-    $active = array_slice($active, 0, $limit, true);
-
-    // نسخه Pro می‌تواند پیام را جزئی‌تر کند
     $message = apply_filters('mni_notification_message', $message, $feature_key);
+    $channel = key($active);
 
-    foreach (array_keys($active) as $channel) {
+    if ($channel !== null) {
         $function = isset($all[$channel]['function']) ? $all[$channel]['function'] : '';
-        if (!$function || !function_exists($function)) {
-            mni_log("تابع ارسال برای {$channel} وجود ندارد.");
+        if ($function && function_exists($function)) {
+            $results[$channel] = call_user_func($function, $message) !== false;
+        } else {
+            mni_log("Send function for {$channel} not found.");
             $results[$channel] = false;
-            continue;
         }
-        $results[$channel] = call_user_func($function, $message) !== false;
     }
+
+    // Add-ons can deliver the same message to more destinations.
+    do_action('mni_after_notification', $feature_key, $message, $results);
 
     return $results;
 }
 
 /**
- * ساخت پیام اعلان با شورت‌کدها و هشتگ‌های خودکار
+ * Build a message by replacing the placeholders of a template.
+ * Hashtags are appended if the template has no {{hashtags}} placeholder.
+ *
+ * @param string $template    Message template
+ * @param array  $data        Placeholder => value
+ * @param string $feature_key Feature key
+ * @return string
  */
 function mni_build_message($template, $data = array(), $feature_key = '') {
     $defaults = array(
@@ -63,19 +72,20 @@ function mni_build_message($template, $data = array(), $feature_key = '') {
 }
 
 /**
- * دریافت هشتگ‌های مرتبط با یک ویژگی
+ * Get the hashtags of a feature.
+ * Add-ons can register their own with the 'mni_hashtags' filter.
+ *
+ * @param string $feature_key Feature key
+ * @return string Feature hashtags, or site name hashtags as a fallback
  */
 function mni_get_hashtags($feature_key = '') {
-    $hashtags = array(
-        'comment'         => '#ثبت_نظر #دیدگاه_جدید',
-        'new_user'        => '#ثبت‌نام #کاربر_جدید',
-        'post_publish'    => '#انتشار_پست #مطلب_جدید',
-        'core_update'     => '#بروزرسانی #امنیت_سایت',
-        'woo_new_order'   => '#سفارش_جدید #ووکامرس #پرداخت_موفق',
-        'woo_card_emptied'=> '#سبد_خرید #رها_شدن_سبد',
-        'rankmath_changes'=> '#سئو #RankMath',
-        'wordfence_alert' => '#امنیت #Wordfence #هشدار',
-    );
+    $hashtags = apply_filters('mni_hashtags', array(
+        'comment'       => '#ثبت_نظر #دیدگاه_جدید',
+        'new_user'      => '#ثبت‌نام #کاربر_جدید',
+        'post_publish'  => '#انتشار_پست #مطلب_جدید',
+        'core_update'   => '#بروزرسانی #امنیت_سایت',
+        'woo_new_order' => '#سفارش_جدید #ووکامرس',
+    ));
 
     if (!empty($feature_key) && isset($hashtags[$feature_key])) {
         return $hashtags[$feature_key];
@@ -86,7 +96,11 @@ function mni_get_hashtags($feature_key = '') {
 }
 
 /**
- * دریافت قالب پیش‌فرض پیام برای یک ویژگی
+ * Get the message template of a feature.
+ * Add-ons can change it with the 'mni_message_template' filter.
+ *
+ * @param string $feature_key Feature key
+ * @return string
  */
 function mni_get_default_template($feature_key) {
     $templates = array(
@@ -97,29 +111,30 @@ function mni_get_default_template($feature_key) {
         'woo_new_order'=> "🛒 {{order_id}}\n👤 {{customer}}\n💰 {{total}}\n📦 {{status}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
     );
 
-    if (isset($templates[$feature_key])) {
-        return $templates[$feature_key];
-    }
+    // Generic template for features without their own one.
+    $template = isset($templates[$feature_key])
+        ? $templates[$feature_key]
+        : "📢 {{title}}\n\n📝 {{message}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}";
 
-    return "📢 {{title}}\n\n📝 {{message}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}";
+    return apply_filters('mni_message_template', $template, $feature_key);
 }
 
 /**
- * اضافه کردن هشتگ نوع پست به پیام
+ * Append a hashtag with the post type name for custom post types.
  *
- * @param string $message   متن پیام
- * @param string $post_type نوع پست
+ * @param string $message   Message text
+ * @param string $post_type Post type
  * @return string
  */
 function mni_add_post_type_hashtag($message, $post_type) {
-    // پست‌های استاندارد (هشتگ‌های پیش‌فرض در mni_get_hashtags هست)
+    // Standard types need no extra hashtag.
     $standard_types = array('post', 'page', 'product');
     
     if (in_array($post_type, $standard_types)) {
-        return $message; // هشتگ‌های این‌ها در mni_get_hashtags مدیریت می‌شه
+        return $message;
     }
     
-    // برای custom post types
+    // Custom post types: use the singular label.
     $post_type_obj = get_post_type_object($post_type);
     if ($post_type_obj) {
         $label = $post_type_obj->labels->singular_name;
