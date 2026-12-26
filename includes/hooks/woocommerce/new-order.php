@@ -1,6 +1,6 @@
 <?php
 /**
- * ویژگی: اعلان سفارش جدید ووکامرس
+ * feature: WooCommerce new order notification
  *
  * @package MniFree
  */
@@ -10,55 +10,45 @@ if (!defined('ABSPATH')) {
 }
 
 function mni_feature_woo_new_order_init() {
-    add_action('woocommerce_new_order', 'mni_handle_new_order', 10, 2);
-    mni_log("new order initialized");
+    add_action('woocommerce_new_order', 'mni_queue_order_notification', 10, 1);
+    add_action('woocommerce_order_status_changed', 'mni_queue_order_notification', 10, 1);
+    add_action('mni_send_order_notification', 'mni_handle_new_order', 10, 1);
 }
 
-function mni_handle_new_order($order_id, $order = null) {
+function mni_queue_order_notification($order_id) {
+    $order = wc_get_order($order_id);
+    if (!$order || $order->has_status('checkout-draft') || $order->get_meta('_mni_notified')) {
+        return;
+    }
+    // تغییر وضعیت سفارش‌های قدیمی نباید به‌عنوان سفارش جدید ارسال شود
+    $created = $order->get_date_created();
+    if ($created && $created->getTimestamp() < time() - DAY_IN_SECONDS) {
+        return;
+    }
+    $args = array((int) $order_id);
+    if (!wp_next_scheduled('mni_send_order_notification', $args)) {
+        wp_schedule_single_event(time() + 30, 'mni_send_order_notification', $args);
+    }
+}
+
+function mni_handle_new_order($order_id) {
     $feature_key = 'woo_new_order';
-    
-    // بررسی فعال بودن ویژگی
-    if (!mni_get_setting("features.{$feature_key}.enabled", 0)) {
+    $order       = function_exists('wc_get_order') ? wc_get_order($order_id) : false;
+
+    if (!$order || $order->get_meta('_mni_notified') || !mni_get_setting("features.{$feature_key}.enabled", 0)) {
         return;
     }
 
-    // بررسی وجود ووکامرس
-    if (!function_exists('wc_get_order')) {
+    $data = mni_woo_get_order_details($order_id);
+    if (empty($data)) {
         return;
     }
 
-    // دریافت سفارش اگر داده نشده
-    if (!$order || !is_object($order)) {
-        $order = wc_get_order($order_id);
-        if (!$order) {
-            mni_log("Order not found: {$order_id}");
-            return;
-        }
-    }
+    $message = mni_build_message(mni_get_default_template($feature_key), $data, $feature_key);
+    $result  = mni_send_notification($feature_key, $message);
 
-    // دریافت داده‌ها از integration
-    $order_data = mni_woo_get_order_details($order_id);
-    if (empty($order_data)) {
-        mni_log("Order data is empty for order: {$order_id}");
-        return;
+    if (in_array(true, $result, true)) {
+        $order->update_meta_data('_mni_notified', 1);
+        $order->save();
     }
-    
-    // اضافه کردن داده‌های عمومی
-    $general = array(
-        '{{site_name}}' => get_bloginfo('name'),
-        '{{date}}'      => current_time('Y/m/d'),
-        '{{time}}'      => current_time('H:i:s'),
-    );
-    
-    $data = array_merge($general, $order_data);
-    
-    // ساخت و ارسال پیام
-    $template = mni_get_default_template($feature_key);
-    $message  = mni_build_message($template, $data, $feature_key);
-    
-    mni_log("Sending notification for new order: {$order_id}");
-    mni_log("Message: {$message}");
-    
-    $result = mni_send_notification($feature_key, $message);
-    mni_log("Send result: " . print_r($result, true));
 }
