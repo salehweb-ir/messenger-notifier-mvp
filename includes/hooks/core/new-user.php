@@ -17,12 +17,11 @@ function mni_feature_new_user_init() {
 }
 
 /**
- * پردازش ثبت‌نام کاربر جدید
+ * Send the new user registration notification
  */
 function mni_handle_new_user($user_id, $userdata = array()) {
     $feature_key = 'new_user';
-    
-    // بررسی فعال بودن ویژگی
+
     if (!mni_get_setting("features.{$feature_key}.enabled", 0)) {
         return;
     }
@@ -32,21 +31,15 @@ function mni_handle_new_user($user_id, $userdata = array()) {
         return;
     }
 
-    // دریافت نقش کاربر
-    $roles = $user->roles;
-    $role  = !empty($roles) ? translate_user_role(ucfirst($roles[0])) : 'نامشخص';
+    $slug  = reset($user->roles);
+    $names = wp_roles()->get_names();
+    $role  = isset($names[$slug]) ? translate_user_role($names[$slug]) : 'نامشخص';
 
-    // ساخت پیام
-    $template = mni_get_default_template($feature_key);
-    $data = array(
+    $message = mni_build_message(mni_get_default_template($feature_key), array(
         '{{display_name}}' => $user->display_name,
         '{{user_email}}'   => $user->user_email,
         '{{role}}'         => $role,
-        '{{site_name}}'    => get_bloginfo('name'),
-        '{{date}}'         => current_time('Y/m/d'),
-        '{{time}}'         => current_time('H:i:s'),
-    );
-    
-    $message = mni_build_message($template, $data, $feature_key);
+    ), $feature_key);
+
     mni_send_notification($feature_key, $message);
 }
