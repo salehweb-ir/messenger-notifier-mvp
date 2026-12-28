@@ -13,7 +13,6 @@ if (!defined('ABSPATH')) {
 
 /**
  * Get the supported messengers.
- * Other plugins can add messengers with 'mni_register_messengers'.
  *
  * @return array Messenger key => label, file and send function
  */
@@ -82,7 +81,6 @@ function mni_get_core_features() {
 
 /**
  * Get all registered features.
- * Other plugins (e.g. Pro) can add features with 'mni_register_features'.
  *
  * @return array
  */
