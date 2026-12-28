@@ -1,93 +1,71 @@
 <?php
 /**
- * مدیریت تست اتصال به پیام‌رسان‌ها
+ * Connection tests of the messengers.
  *
  * @package MniFree
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * اجرای تست اتصال برای یک پیام‌رسان خاص
+ * Test the connection of a messenger by sending a test message.
  *
- * @param string $messenger_key
- * @param string $bot_token
- * @param string $chat_id
- * @return array
+ * @param string $messenger_key Messenger key
+ * @param string $bot_token     Bot token
+ * @param string $chat_id       Chat ID
+ * @return array 'success' (bool) and 'message' (string)
  */
 function mni_run_connection_test($messenger_key, $bot_token = '', $chat_id = '') {
     $messengers = mni_get_messengers();
 
     if (!isset($messengers[$messenger_key])) {
-        return array(
-            'success' => false,
-            'message' => __('پیام‌رسان نامعتبر است.', 'mni-free'),
-        );
+        return array('success' => false, 'message' => __('پیام‌رسان نامعتبر است.', 'mni-free'));
+    }
+    if (empty($bot_token) || empty($chat_id)) {
+        return array('success' => false, 'message' => __('توکن ربات یا شناسه چت تنظیم نشده است.', 'mni-free'));
     }
 
-    $messenger_config = $messengers[$messenger_key];
+    $messenger = $messengers[$messenger_key];
 
-    // اگر توکن/شناسه داده نشد، از تنظیمات ذخیره‌شده بخوان
-    if (empty($bot_token)) {
-        $bot_token = mni_get_setting("messengers.{$messenger_key}.bot_token", '');
+    // Only active messengers are loaded at startup, so load the file if needed.
+    if (!function_exists($messenger['function']) && file_exists($messenger['file'])) {
+        require_once $messenger['file'];
     }
-    if (empty($chat_id)) {
-        $chat_id = mni_get_setting("messengers.{$messenger_key}.chat_id", '');
-    }
-
-    if (empty($bot_token)) {
-        return array(
-            'success' => false,
-            'message' => __('توکن ربات تنظیم نشده است.', 'mni-free'),
-        );
-    }
-    if (empty($chat_id)) {
-        return array(
-            'success' => false,
-            'message' => __('شناسه چت تنظیم نشده است.', 'mni-free'),
-        );
+    if (!function_exists($messenger['function'])) {
+        return array('success' => false, 'message' => __('تابع ارسال یافت نشد.', 'mni-free'));
     }
 
-    // بارگذاری فایل پیام‌رسان در صورت نیاز
-    if (!function_exists($messenger_config['function'])) {
-        if (file_exists($messenger_config['file'])) {
-            require_once $messenger_config['file'];
-        } else {
-            return array(
-                'success' => false,
-                'message' => __('فایل پیام‌رسان یافت نشد.', 'mni-free'),
-            );
-        }
-    }
-
-    $test_function = 'mni_test_connection_' . $messenger_key;
-    if (function_exists($test_function)) {
-        return call_user_func($test_function, $bot_token, $chat_id);
-    }
+    $test_message = "✅ Test message from Messenger Notifier\n\n#test";
+    $sent = call_user_func($messenger['function'], $test_message, $bot_token, $chat_id) !== false;
 
     return array(
-        'success' => false,
-        'message' => __('تابع تست یافت نشد.', 'mni-free'),
+        'success' => $sent,
+        'message' => sprintf(
+            /* translators: %s: messenger name */
+            $sent ? __('✅ اتصال به %s برقرار شد.', 'mni-free')
+                  /* translators: %s: messenger name */
+                  : __('❌ خطا در اتصال به %s. تنظیمات را بررسی کنید.', 'mni-free'),
+            $messenger['label']
+        ),
     );
 }
 
 /**
- * اجرای تست اتصال برای پیام‌رسان‌های مشخص‌شده
+ * Test every messenger that has both a bot token and a chat ID.
  *
- * @param array $temp_settings آرایه‌ای از تنظیمات موقت فرمت:
- *     array(
- *         'bale' => array('enabled' => 1, 'bot_token' => 'xxx', 'chat_id' => 'yyy'),
- *         'eitaa' => ...
- *     )
- * @return array
+ * @param array $temp_settings Unsaved form values, e.g.
+ *                             array('bale' => array('enabled' => 1, 'bot_token' => '', 'chat_id' => ''))
+ *                             If empty, the saved settings are used.
+ * @return array Messenger key => 'label' and 'result'
  */
 function mni_run_all_connection_tests($temp_settings = array()) {
     $results        = array();
     $all_messengers = mni_get_messengers();
 
-    // اگر تنظیمات موقت داده نشده، از دیتابیس بخوان (برای سازگاری)
+    // Fall back to the saved settings if the form sent nothing.
     $use_temp = !empty($temp_settings);
 
     foreach ($all_messengers as $key => $config) {
@@ -106,10 +84,10 @@ function mni_run_all_connection_tests($temp_settings = array()) {
             $chat    = mni_get_setting("messengers.{$key}.chat_id", '');
         }
 
-        // فقط اگر توکن و شناسه چت وارد شده باشد تست کن
+        // Test only if both the token and the chat ID are filled.
         if (!empty($token) && !empty($chat)) {
             $results[$key] = array(
-                'label'  => $config['label'] . ($enabled ? '' : ' (غیرفعال)'),
+                'label'  => $config['label'] . ($enabled ? '' : ' (' . __('غیرفعال', 'mni-free') . ')'),
                 'result' => mni_run_connection_test($key, $token, $chat),
             );
         }
