@@ -45,6 +45,7 @@ if (is_admin()) {
     require_once MNI_FREE_PATH . 'admin/settings.php';
     require_once MNI_FREE_PATH . 'admin/ajax.php';
     require_once MNI_FREE_PATH . 'admin/test.php';
+    require_once MNI_FREE_PATH . 'admin/logs.php';
 }
 
 // Front-end hooks.
