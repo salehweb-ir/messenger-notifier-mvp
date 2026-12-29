@@ -1,141 +1,116 @@
 <?php
 /**
- * ارتباط با API پیام‌رسان ایتا
+ * Communication with the Eitaa messenger through the Eitaayar API.
  *
  * @package MniFree
  * @see     https://eitaayar.ir
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * ارسال پیام به پیام‌رسان ایتا
+ * Send a text message to Eitaa.
  *
- * @param string $text     متن پیام (پشتیبانی از HTML)
- * @param string $bot_token توکن ربات (اختیاری - از تنظیمات خونده می‌شه)
- * @param string $chat_id   شناسه چت (اختیاری - از تنظیمات خونده می‌شه)
- * @return array|false     آرایه پاسخ API یا false در صورت خطا
+ * @param string $text      Plain message text
+ * @param string $bot_token API token, read from the settings if empty
+ * @param string $chat_id   Chat ID or channel username, read from the settings if empty
+ * @param array  $links     Optional links: array(array('label' => '', 'url' => ''))
+ * @return array|false      API response, or false on failure
  */
-function mni_send_message_eitaa($text, $bot_token = '', $chat_id = '') {
-    // اگه توکن یا شناسه چت داده نشده، از تنظیمات بخون
+function mni_send_message_eitaa($text, $bot_token = '', $chat_id = '', $links = array()) {
     if (empty($bot_token)) {
         $bot_token = mni_get_setting('messengers.eitaa.bot_token', '');
     }
     if (empty($chat_id)) {
         $chat_id = mni_get_setting('messengers.eitaa.chat_id', '');
     }
+    // Eitaayar expects a channel username without the leading @.
+    $chat_id = ltrim(trim($chat_id), '@');
 
-    // بررسی وجود تنظیمات ضروری
     if (empty($bot_token)) {
-        mni_log('ایتا: توکن ربات تنظیم نشده است.');
+        mni_log('Eitaa: API token is not set.');
         return false;
     }
     if (empty($chat_id)) {
-        mni_log('ایتا: شناسه چت تنظیم نشده است.');
+        mni_log('Eitaa: chat ID is not set.');
         return false;
     }
     if (empty($text)) {
-        mni_log('ایتا: متن پیام خالی است.');
+        mni_log('Eitaa: message text is empty.');
         return false;
     }
 
-    // ساخت URL درخواست
     $url = "https://eitaayar.ir/api/{$bot_token}/sendMessage";
 
-    // بدنه درخواست
     $body = array(
         'chat_id'    => $chat_id,
-        'text'       => $text,
+        'text'       => mni_prepare_text_eitaa($text, $links),
         'parse_mode' => 'HTML',
     );
 
-    // ارسال درخواست
     $response = wp_remote_post($url, array(
-        'timeout' => 30,
+        'timeout' => 10,
         'body'    => $body,
         'headers' => array(
             'Content-Type' => 'application/x-www-form-urlencoded',
         ),
     ));
 
-    // بررسی خطای اتصال
     if (is_wp_error($response)) {
-        mni_log('ایتا: خطا در اتصال - ' . $response->get_error_message());
+        mni_log('Eitaa: connection error - ' . $response->get_error_message());
         return false;
     }
 
-    // دریافت کد وضعیت HTTP
     $http_code = wp_remote_retrieve_response_code($response);
     $body_json = wp_remote_retrieve_body($response);
     $data      = json_decode($body_json, true);
 
-    // بررسی پاسخ
     if ($http_code !== 200) {
-        mni_log('ایتا: خطای HTTP ' . $http_code . ' - ' . $body_json);
+        mni_log('Eitaa: HTTP error ' . $http_code . ' - ' . $body_json);
         return false;
     }
 
     if (!isset($data['ok']) || $data['ok'] !== true) {
-        $error_msg = isset($data['description']) ? $data['description'] : 'خطای ناشناخته';
-        mni_log('ایتا: خطا در ارسال پیام - ' . $error_msg);
+        $error_msg = isset($data['description']) ? $data['description'] : 'Unknown error';
+        mni_log('Eitaa: message was not sent - ' . $error_msg);
         return false;
     }
 
-    // لاگ موفقیت
-    mni_log('ایتا: پیام با موفقیت ارسال شد - Message ID: ' . 
+    mni_log('Eitaa: message sent - Message ID: ' .
         (isset($data['result']['message_id']) ? $data['result']['message_id'] : 'N/A'));
 
     return $data;
 }
 
 /**
- * تست اتصال به ایتا
+ * Escape the text for Eitaa HTML mode and append the links.
  *
- * @param string $bot_token توکن ربات
- * @param string $chat_id   شناسه چت
- * @return array            نتیجه تست با کلیدهای success و message
+ * @param string $text  Plain message text
+ * @param array  $links Links: array(array('label' => '', 'url' => ''))
+ * @return string
  */
-function mni_test_connection_eitaa($bot_token = '', $chat_id = '') {
-    if (empty($bot_token)) {
-        $bot_token = mni_get_setting('messengers.eitaa.bot_token', '');
-    }
-    if (empty($chat_id)) {
-        $chat_id = mni_get_setting('messengers.eitaa.chat_id', '');
-    }
+function mni_prepare_text_eitaa($text, $links = array()) {
+    // Decode first to avoid double encoding, then escape only &, < and >.
+    $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
+    $text = htmlspecialchars($text, ENT_NOQUOTES, 'UTF-8');
 
-    if (empty($bot_token)) {
-        return array(
-            'success' => false,
-            'message' => __('توکن ربات ایتا تنظیم نشده است.', 'mni-free'),
-        );
-    }
-    if (empty($chat_id)) {
-        return array(
-            'success' => false,
-            'message' => __('شناسه چت ایتا تنظیم نشده است.', 'mni-free'),
-        );
-    }
-
-    // یک پیام تست ساده
-    $test_message = sprintf(
-        '✅ %s %s',
-        get_bloginfo('name'),
-        __('اتصال به ایتا با موفقیت برقرار شد!', 'mni-free')
-    );
-
-    $result = mni_send_message_eitaa($test_message, $bot_token, $chat_id);
-
-    if ($result !== false) {
-        return array(
-            'success' => true,
-            'message' => __('✅ اتصال به ایتا با موفقیت برقرار شد!', 'mni-free'),
-        );
+    $lines = array();
+    foreach ((array) $links as $link) {
+        if (empty($link['label']) || empty($link['url'])) {
+            continue;
+        }
+        $url = esc_url_raw($link['url']);
+        if ($url !== '') {
+            $lines[] = sprintf(
+                '<a href="%s">%s</a>',
+                htmlspecialchars($url, ENT_QUOTES, 'UTF-8'),
+                htmlspecialchars($link['label'], ENT_NOQUOTES, 'UTF-8')
+            );
+        }
     }
 
-    return array(
-        'success' => false,
-        'message' => __('❌ خطا در اتصال به ایتا. لطفاً تنظیمات را بررسی کنید.', 'mni-free'),
-    );
+    return $lines ? $text . "\n\n" . implode("\n", $lines) : $text;
 }
