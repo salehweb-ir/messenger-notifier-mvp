@@ -29,15 +29,15 @@ function mni_send_message_bale($text, $bot_token = '', $chat_id = '', $links = a
     }
 
     if (empty($bot_token)) {
-        mni_log('Bale: bot token is not set.');
+        mni_log_error('bale', 'Bot token is not set.');
         return false;
     }
     if (empty($chat_id)) {
-        mni_log('Bale: chat ID is not set.');
+        mni_log_error('bale', 'Chat ID is not set.');
         return false;
     }
     if (empty($text)) {
-        mni_log('Bale: message text is empty.');
+        mni_log_error('bale', 'Message text is empty.');
         return false;
     }
 
@@ -57,7 +57,7 @@ function mni_send_message_bale($text, $bot_token = '', $chat_id = '', $links = a
     ));
 
     if (is_wp_error($response)) {
-        mni_log('Bale: connection error - ' . $response->get_error_message());
+        mni_log_error('bale', 'Connection error - ' . $response->get_error_message());
         return false;
     }
 
@@ -66,13 +66,14 @@ function mni_send_message_bale($text, $bot_token = '', $chat_id = '', $links = a
     $data      = json_decode($body_json, true);
 
     if ($http_code !== 200) {
-        mni_log('Bale: HTTP error ' . $http_code . ' - ' . $body_json);
+        $detail = isset($data['description']) ? ' - ' . $data['description'] : '';
+        mni_log_error('bale', 'HTTP error ' . $http_code . $detail);
         return false;
     }
 
     if (!isset($data['ok']) || $data['ok'] !== true) {
         $error_msg = isset($data['description']) ? $data['description'] : 'Unknown error';
-        mni_log('Bale: message was not sent - ' . $error_msg);
+        mni_log_error('bale', 'Message was not sent - ' . $error_msg);
         return false;
     }
 
