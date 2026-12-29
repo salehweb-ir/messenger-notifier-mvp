@@ -14,28 +14,31 @@ if (!defined('ABSPATH')) {
  * Send a notification to the first active messenger.
  *
  * @param string $feature_key Feature key
- * @param string $message     Message text
+ * @param string $message     Plain message text
+ * @param array  $links       Optional links: array(array('label' => '', 'url' => ''))
  * @return array Messenger key => success
  */
-function mni_send_notification($feature_key, $message) {
+function mni_send_notification($feature_key, $message, $links = array()) {
     $results = array();
     $all     = mni_get_messengers();
     $active  = mni_get_active_messengers();
     $message = apply_filters('mni_notification_message', $message, $feature_key);
+    $links   = (array) apply_filters('mni_notification_links', $links, $feature_key);
     $channel = key($active);
 
     if ($channel !== null) {
         $function = isset($all[$channel]['function']) ? $all[$channel]['function'] : '';
         if ($function && function_exists($function)) {
-            $results[$channel] = call_user_func($function, $message) !== false;
+            // Empty token and chat ID: the send function reads them from the settings.
+            $results[$channel] = call_user_func($function, $message, '', '', $links) !== false;
         } else {
-            mni_log("Send function for {$channel} not found.");
+            mni_log_error($channel, 'Send function not found.');
             $results[$channel] = false;
         }
     }
 
     // Add-ons can deliver the same message to more destinations.
-    do_action('mni_after_notification', $feature_key, $message, $results);
+    do_action('mni_after_notification', $feature_key, $message, $results, $links);
 
     return $results;
 }
@@ -62,7 +65,7 @@ function mni_build_message($template, $data = array(), $feature_key = '') {
     $defaults['{{hashtags}}'] = $hashtags;
     
     $all_data = array_merge($defaults, $data);
-    $message  = str_replace(array_keys($all_data), array_values($all_data), $template);
+    $message  = strtr($template, $all_data);
 
     if (!empty($hashtags) && strpos($template, '{{hashtags}}') === false) {
         $message .= "\n\n" . $hashtags;
