@@ -31,15 +31,15 @@ function mni_send_message_eitaa($text, $bot_token = '', $chat_id = '', $links = 
     $chat_id = ltrim(trim($chat_id), '@');
 
     if (empty($bot_token)) {
-        mni_log('Eitaa: API token is not set.');
+        mni_log_error('eitaa', 'API token is not set.');
         return false;
     }
     if (empty($chat_id)) {
-        mni_log('Eitaa: chat ID is not set.');
+        mni_log_error('eitaa', 'Chat ID is not set.');
         return false;
     }
     if (empty($text)) {
-        mni_log('Eitaa: message text is empty.');
+        mni_log_error('eitaa', 'Message text is empty.');
         return false;
     }
 
@@ -60,7 +60,7 @@ function mni_send_message_eitaa($text, $bot_token = '', $chat_id = '', $links = 
     ));
 
     if (is_wp_error($response)) {
-        mni_log('Eitaa: connection error - ' . $response->get_error_message());
+        mni_log_error('eitaa', 'Connection error - ' . $response->get_error_message());
         return false;
     }
 
@@ -69,13 +69,14 @@ function mni_send_message_eitaa($text, $bot_token = '', $chat_id = '', $links = 
     $data      = json_decode($body_json, true);
 
     if ($http_code !== 200) {
-        mni_log('Eitaa: HTTP error ' . $http_code . ' - ' . $body_json);
+        $detail = isset($data['description']) ? ' - ' . $data['description'] : '';
+        mni_log_error('eitaa', 'HTTP error ' . $http_code . $detail);
         return false;
     }
 
     if (!isset($data['ok']) || $data['ok'] !== true) {
         $error_msg = isset($data['description']) ? $data['description'] : 'Unknown error';
-        mni_log('Eitaa: message was not sent - ' . $error_msg);
+        mni_log_error('eitaa', 'Message was not sent - ' . $error_msg);
         return false;
     }
 
