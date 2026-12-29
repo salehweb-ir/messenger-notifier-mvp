@@ -1,25 +1,26 @@
 <?php
 /**
- * ارتباط با API پیام‌رسان بله
+ * Communication with the Bale messenger API.
  *
  * @package MniFree
  * @see     https://docs.bale.ai
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * ارسال پیام به پیام‌رسان بله
+ * Send a text message to Bale.
  *
- * @param string $text     متن پیام (پشتیبانی از HTML)
- * @param string $bot_token توکن ربات (اختیاری - از تنظیمات خونده می‌شه)
- * @param string $chat_id   شناسه چت (اختیاری - از تنظیمات خونده می‌شه)
- * @return array|false     آرایه پاسخ API یا false در صورت خطا
+ * @param string $text      Plain message text
+ * @param string $bot_token Bot token, read from the settings if empty
+ * @param string $chat_id   Chat ID, read from the settings if empty
+ * @param array  $links     Optional links: array(array('label' => '', 'url' => ''))
+ * @return array|false      API response, or false on failure
  */
-function mni_send_message_bale($text, $bot_token = '', $chat_id = '') {
-    // اگه توکن یا شناسه چت داده نشده، از تنظیمات بخون
+function mni_send_message_bale($text, $bot_token = '', $chat_id = '', $links = array()) {
     if (empty($bot_token)) {
         $bot_token = mni_get_setting('messengers.bale.bot_token', '');
     }
@@ -27,115 +28,94 @@ function mni_send_message_bale($text, $bot_token = '', $chat_id = '') {
         $chat_id = mni_get_setting('messengers.bale.chat_id', '');
     }
 
-    // بررسی وجود تنظیمات ضروری
     if (empty($bot_token)) {
-        mni_log('بله: توکن ربات تنظیم نشده است.');
+        mni_log('Bale: bot token is not set.');
         return false;
     }
     if (empty($chat_id)) {
-        mni_log('بله: شناسه چت تنظیم نشده است.');
+        mni_log('Bale: chat ID is not set.');
         return false;
     }
     if (empty($text)) {
-        mni_log('بله: متن پیام خالی است.');
+        mni_log('Bale: message text is empty.');
         return false;
     }
 
-    // ساخت URL درخواست
     $url = "https://tapi.bale.ai/bot{$bot_token}/sendMessage";
 
-    // بدنه درخواست
     $body = array(
-        'chat_id'    => $chat_id,
-        'text'       => $text,
-        'parse_mode' => 'HTML',
+        'chat_id' => $chat_id,
+        'text'    => mni_prepare_text_bale($text, $links),
     );
 
-    // ارسال درخواست
     $response = wp_remote_post($url, array(
-        'timeout' => 30,
+        'timeout' => 10,
         'body'    => $body,
         'headers' => array(
             'Content-Type' => 'application/x-www-form-urlencoded',
         ),
     ));
 
-    // بررسی خطای اتصال
     if (is_wp_error($response)) {
-        mni_log('بله: خطا در اتصال - ' . $response->get_error_message());
+        mni_log('Bale: connection error - ' . $response->get_error_message());
         return false;
     }
 
-    // دریافت کد وضعیت HTTP
     $http_code = wp_remote_retrieve_response_code($response);
     $body_json = wp_remote_retrieve_body($response);
     $data      = json_decode($body_json, true);
 
-    // بررسی پاسخ
     if ($http_code !== 200) {
-        mni_log('بله: خطای HTTP ' . $http_code . ' - ' . $body_json);
+        mni_log('Bale: HTTP error ' . $http_code . ' - ' . $body_json);
         return false;
     }
 
     if (!isset($data['ok']) || $data['ok'] !== true) {
-        $error_msg = isset($data['description']) ? $data['description'] : 'خطای ناشناخته';
-        mni_log('بله: خطا در ارسال پیام - ' . $error_msg);
+        $error_msg = isset($data['description']) ? $data['description'] : 'Unknown error';
+        mni_log('Bale: message was not sent - ' . $error_msg);
         return false;
     }
 
-    // لاگ موفقیت
-    mni_log('بله: پیام با موفقیت ارسال شد - Message ID: ' . 
+    mni_log('Bale: message sent - Message ID: ' .
         (isset($data['result']['message_id']) ? $data['result']['message_id'] : 'N/A'));
 
     return $data;
 }
 
 /**
- * تست اتصال به بله
+ * Make the text safe for Bale formatting and append the links.
+ * The result is limited to 4096 characters; only the text is shortened,
+ * so the links stay complete.
  *
- * @param string $bot_token توکن ربات
- * @param string $chat_id   شناسه چت
- * @return array            نتیجه تست با کلیدهای success و message
+ * @param string $text  Plain message text
+ * @param array  $links Links: array(array('label' => '', 'url' => ''))
+ * @return string
  */
-function mni_test_connection_bale($bot_token = '', $chat_id = '') {
-    if (empty($bot_token)) {
-        $bot_token = mni_get_setting('messengers.bale.bot_token', '');
-    }
-    if (empty($chat_id)) {
-        $chat_id = mni_get_setting('messengers.bale.chat_id', '');
-    }
+function mni_prepare_text_bale($text, $links = array()) {
+    // Decode first, so the replacements below also see decoded characters.
+    $text = html_entity_decode($text, ENT_QUOTES, 'UTF-8');
 
-    if (empty($bot_token)) {
-        return array(
-            'success' => false,
-            'message' => __('توکن ربات بله تنظیم نشده است.', 'mni-free'),
-        );
+    // Stop user text from creating hidden links or collapsible blocks.
+    $text = str_replace(array('](', '```'), array('] (', "'''"), $text);
+
+    $lines = array();
+    foreach ((array) $links as $link) {
+        if (empty($link['label']) || empty($link['url'])) {
+            continue;
+        }
+        $label = str_replace(array('[', ']'), '', $link['label']);
+        $url   = str_replace(array('(', ')'), array('%28', '%29'), esc_url_raw($link['url']));
+
+        if ($url !== '') {
+            $lines[] = "[{$label}]({$url})";
+        }
     }
-    if (empty($chat_id)) {
-        return array(
-            'success' => false,
-            'message' => __('شناسه چت بله تنظیم نشده است.', 'mni-free'),
-        );
-    }
+    $links_block = $lines ? "\n\n" . implode("\n", $lines) : '';
 
-    // یک پیام تست ساده
-    $test_message = sprintf(
-        '✅ %s %s',
-        get_bloginfo('name'),
-        __('اتصال به بله با موفقیت برقرار شد!', 'mni-free')
-    );
-
-    $result = mni_send_message_bale($test_message, $bot_token, $chat_id);
-
-    if ($result !== false) {
-        return array(
-            'success' => true,
-            'message' => __('✅ اتصال به بله با موفقیت برقرار شد!', 'mni-free'),
-        );
+    $max_length = 4096 - mb_strlen($links_block, 'UTF-8');
+    if (mb_strlen($text, 'UTF-8') > $max_length) {
+        $text = mb_substr($text, 0, max(0, $max_length - 1), 'UTF-8') . '…';
     }
 
-    return array(
-        'success' => false,
-        'message' => __('❌ خطا در اتصال به بله. لطفاً تنظیمات را بررسی کنید.', 'mni-free'),
-    );
+    return $text . $links_block;
 }
