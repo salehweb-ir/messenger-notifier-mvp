@@ -108,3 +108,73 @@ function mni_get_error_log() {
 function mni_clear_error_log() {
     delete_option('mni_error_log');
 }
+
+/**
+ * Get the user's phone number: admin-selected meta key first, then known keys
+ */
+function mni_get_user_phone($user_id) {
+    if (!$user_id) {
+        return '';
+    }
+
+    $keys = array('phone_number', 'user_phone', 'user_mobile', 'mobile_number', 'billing_phone');
+
+    $selected = mni_get_setting('phone_meta_key', '');
+    if ($selected) {
+        array_unshift($keys, $selected);
+    }
+
+    $keys = apply_filters('mni_phone_meta_keys', array_unique($keys));
+
+    foreach ($keys as $key) {
+        $phone = get_user_meta($user_id, $key, true);
+        if (is_string($phone) && $phone !== '') {
+            return $phone;
+        }
+    }
+
+    return '';
+}
+
+/**
+ * Return the email only if it is usable, otherwise an empty string
+ */
+function mni_get_display_email($email, $user_id = 0) {
+    if (!is_email($email)) {
+        return '';
+    }
+
+    list($local, $domain) = explode('@', strtolower($email), 2);
+
+    // دامنه‌های ایمیل فرضی
+    $fake_domains = array_map('strtolower', apply_filters('mni_placeholder_email_domains', array()));
+    if (in_array($domain, $fake_domains, true)) {
+        return '';
+    }
+
+    // ایمیلی که بخش اول آن همان موبایل کاربر است
+    $phone = preg_replace('/\D/', '', mni_get_user_phone($user_id));
+    if (strlen($phone) >= 10 && preg_match('/^\+?\d{10,15}$/', $local)
+        && substr($local, -10) === substr($phone, -10)) {
+        return '';
+    }
+
+    return $email;
+}
+
+/**
+ * Find user meta keys that hold Iranian mobile numbers
+ */
+function mni_detect_phone_meta_keys() {
+    global $wpdb;
+
+    return $wpdb->get_results($wpdb->prepare(
+        "SELECT meta_key, COUNT(DISTINCT user_id) AS users
+         FROM {$wpdb->usermeta}
+         WHERE meta_value REGEXP %s
+         GROUP BY meta_key
+         ORDER BY users DESC
+         LIMIT 10",
+        '^(\\+98|0098|98|0)?9[0-9]{9}$'
+    ));
+}
