@@ -63,3 +63,48 @@ function mni_json_decode($json) {
     $data = json_decode($json, true);
     return is_array($data) ? $data : array();
 }
+
+/**
+ * Save a sending error, so the site admin can review it.
+ * Only the latest 20 errors are kept. Works without WP_DEBUG.
+ *
+ * @param string $messenger Messenger key, e.g. 'eitaa'
+ * @param string $message   Error description (never pass the message text)
+ * @return void
+ */
+function mni_log_error($messenger, $message) {
+    // Request URLs contain the bot token, so hide it if a URL is quoted.
+    $message = preg_replace('#(/api/|/bot)[^/\s]+#', '$1***', (string) $message);
+    $message = mb_substr(sanitize_text_field($message), 0, 300, 'UTF-8');
+
+    $errors = mni_get_error_log();
+    array_unshift($errors, array(
+        'time'      => time(),
+        'messenger' => sanitize_key($messenger),
+        'message'   => $message,
+    ));
+
+    // Not autoloaded: it is only needed on the log screen.
+    update_option('mni_error_log', array_slice($errors, 0, 20), false);
+
+    mni_log($messenger . ': ' . $message);
+}
+
+/**
+ * Get the saved sending errors, newest first.
+ *
+ * @return array Items with 'time' (Unix timestamp), 'messenger' and 'message'
+ */
+function mni_get_error_log() {
+    $errors = get_option('mni_error_log', array());
+    return is_array($errors) ? $errors : array();
+}
+
+/**
+ * Delete all saved sending errors.
+ *
+ * @return void
+ */
+function mni_clear_error_log() {
+    delete_option('mni_error_log');
+}
