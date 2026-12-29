@@ -1,19 +1,22 @@
 <?php
 /**
- * ویژگی: اعلان ثبت نظر جدید
+ * Feature: notification for a new comment.
  *
  * @package MniFree
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * راه‌اندازی ویژگی اعلان نظر جدید
+ * Initialize the new comment notification.
+ *
+ * @return void
  */
 function mni_feature_comment_init() {
-    // اجرا بلافاصله بعد از درج نظر در دیتابیس
+    // Runs right after the comment is saved in the database.
     add_action('comment_post', 'mni_handle_comment_posted', 10, 3);
 }
 
@@ -23,6 +26,7 @@ function mni_feature_comment_init() {
  * @param int        $comment_id       Comment ID
  * @param int|string $comment_approved Approval status (1, 0, 'spam', 'trash')
  * @param array      $commentdata      Raw comment data
+ * @return void
  */
 function mni_handle_comment_posted($comment_id, $comment_approved, $commentdata) {
     $feature_key = 'comment';
@@ -37,44 +41,56 @@ function mni_handle_comment_posted($comment_id, $comment_approved, $commentdata)
         return;
     }
 
-    $title   = get_the_title($comment->comment_post_ID);
-    $message = sprintf(
-        "💬 %s\n\n👤 %s\n📧 %s\n📝 %s\n📌 %s\n🔗 %s",
-        $title ? '📄 ' . $title : __('دیدگاه جدید', 'mni-free'),
-        $comment->comment_author,
-        $comment->comment_author_email,
-        mb_strimwidth(wp_strip_all_tags($comment->comment_content), 0, 150, '...'),
-        mni_get_comment_status_label($comment_approved),
-        get_comment_link($comment)
+    $is_pending = (string) $comment_approved === '0';
+
+    // User text is sent as plain text, so all tags are removed.
+    $data = array(
+        '{{author}}'  => wp_strip_all_tags($comment->comment_author),
+        '{{status}}'  => mni_get_comment_status_label($comment_approved),
+        '{{content}}' => mb_strimwidth(wp_strip_all_tags($comment->comment_content), 0, 150, '...', 'UTF-8'),
+        '{{notice}}'  => $is_pending ? "\n\n" . __('⚠️ این دیدگاه در انتظار تأیید است.', 'mni-free') : '',
+    );
+    $data = apply_filters('mni_comment_data', $data, $comment);
+
+    $template = __("🔔 دیدگاه جدید\n\n👤 نویسنده: {{author}}\n📌 وضعیت: {{status}}\n\n💬 دیدگاه:\n{{content}}{{notice}}", 'mni-free');
+    $template = apply_filters('mni_message_template', $template, $feature_key);
+
+    $message = mni_build_message($template, $data, $feature_key);
+
+    // Each messenger formats the links in its own way.
+    $links = array(
+        array('label' => __('🔗 مشاهده دیدگاه', 'mni-free'), 'url' => get_comment_link($comment)),
     );
 
-    if ((string) $comment_approved === '0') {
-        // این لینک‌ها صفحه تأیید وردپرس را باز می‌کنند و nonce لازم ندارند
-        $base     = admin_url("comment.php?c={$comment_id}&action=");
-        $message .= "\n\n✅ تأیید: {$base}approve\n🚫 اسپم: {$base}spam\n🗑️ حذف: {$base}trash";
+    if ($is_pending) {
+        // These URLs open the WordPress confirmation screen, so no nonce is needed.
+        $base = admin_url('comment.php?c=' . (int) $comment_id . '&action=');
+
+        $links[] = array('label' => __('✅ تأیید', 'mni-free'), 'url' => $base . 'approve');
+        $links[] = array('label' => __('🚫 علامت به عنوان هرزنامه', 'mni-free'), 'url' => $base . 'spam');
+        $links[] = array('label' => __('🗑️ حذف', 'mni-free'), 'url' => $base . 'trash');
     }
 
-    $message .= "\n\n📅 " . current_time('Y/m/d H:i:s');
-    $message .= "\n🌐 " . get_bloginfo('name');
-    $message .= "\n\n" . mni_get_hashtags($feature_key);
-
-    mni_send_notification($feature_key, $message);
+    mni_send_notification($feature_key, $message, $links);
 }
 
 /**
- * دریافت برچسب فارسی وضعیت نظر
+ * Get the label of a comment status.
  *
- * @param int|string $status وضعیت نظر
+ * @param int|string $status Comment status
  * @return string
  */
 function mni_get_comment_status_label($status) {
-    if ($status === '1' || $status === 1 || $status === 'approved') {
-        return '✅ تأیید شده';
-    } elseif ($status === '0' || $status === 0 || $status === 'hold') {
-        return '⏳ در انتظار تأیید';
-    } elseif ($status === 'spam') {
-        return '🚫 اسپم';
-    } else {
-        return '❓ ' . $status;
+    switch ((string) $status) {
+        case '1':
+        case 'approved':
+            return __('✅ تأیید شده', 'mni-free');
+        case '0':
+        case 'hold':
+            return __('⏳ در انتظار تأیید', 'mni-free');
+        case 'spam':
+            return __('🚫 هرزنامه', 'mni-free');
+        default:
+            return '❓ ' . $status;
     }
 }
