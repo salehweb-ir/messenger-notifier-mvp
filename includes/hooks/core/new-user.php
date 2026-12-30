@@ -1,23 +1,31 @@
 <?php
 /**
- * ویژگی: اعلان ثبت‌نام کاربر جدید
+ * Feature: notification for a new user registration.
  *
  * @package MniFree
  */
 
+// Prevent direct access to this file.
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * راه‌اندازی ویژگی اعلان ثبت‌نام کاربر
+ * Initialize the new user notification.
+ *
+ * @return void
  */
 function mni_feature_new_user_init() {
     add_action('user_register', 'mni_handle_new_user', 10, 2);
 }
 
 /**
- * Send the new user registration notification
+ * Build and send the new user notification.
+ * Contact details are not included in the free version.
+ *
+ * @param int   $user_id  User ID
+ * @param array $userdata Raw data passed to wp_insert_user()
+ * @return void
  */
 function mni_handle_new_user($user_id, $userdata = array()) {
     $feature_key = 'new_user';
@@ -33,13 +41,30 @@ function mni_handle_new_user($user_id, $userdata = array()) {
 
     $slug  = reset($user->roles);
     $names = wp_roles()->get_names();
-    $role  = isset($names[$slug]) ? translate_user_role($names[$slug]) : 'نامشخص';
+    $role  = ($slug && isset($names[$slug]))
+        ? translate_user_role($names[$slug])
+        : __('نامشخص', 'mni-free');
 
-    $message = mni_build_message(mni_get_default_template($feature_key), array(
-        '{{display_name}}' => $user->display_name,
-        '{{user_email}}'   => $user->user_email,
+    // The message is plain text, so all tags are removed.
+    $data = array(
+        '{{display_name}}' => wp_strip_all_tags($user->display_name),
         '{{role}}'         => $role,
-    ), $feature_key);
+    );
+    $data = apply_filters('mni_new_user_data', $data, $user);
 
-    mni_send_notification($feature_key, $message);
+    $template = __("👤 کاربر جدید\n\nنام: {{display_name}}\nنقش: {{role}}", 'mni-free');
+    $template = apply_filters('mni_message_template', $template, $feature_key);
+
+    $message = mni_build_message($template, $data, $feature_key);
+
+    // admin_url() is used because the current visitor has no edit capability.
+    $links = array(
+        array(
+            'label' => __('🔗 مشاهده کاربر', 'mni-free'),
+            'url'   => admin_url('user-edit.php?user_id=' . (int) $user_id),
+        ),
+    );
+    $links = apply_filters('mni_new_user_links', $links, $user);
+
+    mni_send_notification($feature_key, $message, $links);
 }
