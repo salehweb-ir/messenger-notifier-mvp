@@ -44,10 +44,13 @@ function mni_handle_comment_posted($comment_id, $comment_approved, $commentdata)
     $is_pending = (string) $comment_approved === '0';
 
     // User text is sent as plain text, so all tags are removed.
+    // Entities are decoded before trimming, so none is cut in half.
+    $content = html_entity_decode(wp_strip_all_tags($comment->comment_content), ENT_QUOTES, 'UTF-8');
+
     $data = array(
         '{{author}}'  => wp_strip_all_tags($comment->comment_author),
         '{{status}}'  => mni_get_comment_status_label($comment_approved),
-        '{{content}}' => mb_strimwidth(wp_strip_all_tags($comment->comment_content), 0, 150, '...', 'UTF-8'),
+        '{{content}}' => mb_strimwidth($content, 0, 150, '...', 'UTF-8'),
         '{{notice}}'  => $is_pending ? "\n\n" . __('⚠️ این دیدگاه در انتظار تأیید است.', 'mni-free') : '',
     );
     $data = apply_filters('mni_comment_data', $data, $comment);
