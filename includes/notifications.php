@@ -99,30 +99,6 @@ function mni_get_hashtags($feature_key = '') {
 }
 
 /**
- * Get the message template of a feature.
- * Add-ons can change it with the 'mni_message_template' filter.
- *
- * @param string $feature_key Feature key
- * @return string
- */
-function mni_get_default_template($feature_key) {
-    $templates = array(
-        'comment'      => "💬 {{title}}\n\n👤 {{author}}\n📝 {{content}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
-        'new_user'     => "👤 {{display_name}}\n📧 {{user_email}}\n👥 {{role}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
-        'post_publish' => "📰 {{title}}\n✍️ {{author}}\n🔗 {{permalink}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
-        'core_update'  => "🔄 {{update_type}}\n📦 {{item_name}}\n🔢 {{version}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
-        'woo_new_order'=> "🛒 {{order_id}}\n👤 {{customer}}\n💰 {{total}}\n📦 {{status}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}",
-    );
-
-    // Generic template for features without their own one.
-    $template = isset($templates[$feature_key])
-        ? $templates[$feature_key]
-        : "📢 {{title}}\n\n📝 {{message}}\n\n📅 {{date}} {{time}}\n🌐 {{site_name}}";
-
-    return apply_filters('mni_message_template', $template, $feature_key);
-}
-
-/**
  * Append a hashtag with the post type name for custom post types.
  *
  * @param string $message   Message text
