@@ -59,26 +59,17 @@ function mni_handle_new_order($order_id) {
         return;
     }
 
-    $data = mni_woo_get_order_details($order_id);
+    $data = mni_woo_get_order_details($order_id, $feature_key);
     if (empty($data)) {
         return;
     }
-
-    // The message is plain text, so all tags are removed.
-    $data = array_map('wp_strip_all_tags', $data);
-
-    // Add-ons can add placeholders and use them in their own template.
-    $data = apply_filters('mni_woo_order_data', $data, $order);
 
     $template = __("🛒 سفارش جدید\n\n🔢 شماره: {{order_id}}\n👤 مشتری: {{customer}}\n💰 مبلغ: {{total}}\n📌 وضعیت: {{status}}", 'mni-free');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);
 
-    $links = array(
-        array('label' => __('🔗 مشاهده سفارش', 'mni-free'), 'url' => $order->get_edit_order_url()),
-    );
-    $links = apply_filters('mni_woo_order_links', $links, $order);
+    $links = mni_woo_get_order_links($order_id, $feature_key);
 
     $result = mni_send_notification($feature_key, $message, $links);
 
