@@ -49,7 +49,7 @@ if (is_admin()) {
 }
 
 // Front-end hooks.
-require_once MNI_FREE_PATH . 'public/hooks.php';
+require_once MNI_FREE_PATH . 'public/anonymous-message.php';
 
 /**
  * Initialize the plugin.
