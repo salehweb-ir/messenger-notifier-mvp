@@ -136,52 +136,40 @@ function mni_get_active_messengers() {
 }
 
 /**
- * Migrate settings saved by older versions to the current structure.
- * Runs on admin_init and only when the stored version is older.
+ * Copy the settings of the published 1.1 release to the new structure.
+ * Runs once. Hooked to 'init', so notifications keep working after an
+ * automatic update, before any admin visit.
+ * The old options are kept, so a rollback to 1.1 still works.
  *
  * @return void
  */
-function mni_migrate_settings() {
-    $current_version = get_option('mni_settings_version', '0.0.0');
-    
-    if (version_compare($current_version, MNI_SETTINGS_VERSION, '<')) {
-        $settings = get_option('mni_settings', array());
-        
-        // From 0.x to 1.0.0: flat structure to nested structure.
-        if (version_compare($current_version, '1.0.0', '<')) {
-            $old_settings = get_option('mni_settings', array());
-            
-            // Convert old structure to new one
-            if (isset($old_settings['messenger']) && !isset($old_settings['messengers'])) {
-                $new_settings = mni_get_default_settings();
-                
-                // Transfer old messenger settings
-                $old_messenger = $old_settings['messenger'];
-                if (isset($new_settings['messengers'][$old_messenger])) {
-                    $new_settings['messengers'][$old_messenger]['enabled'] = 1;
-                    $new_settings['messengers'][$old_messenger]['bot_token'] = 
-                        isset($old_settings['bot_token']) ? $old_settings['bot_token'] : '';
-                    $new_settings['messengers'][$old_messenger]['chat_id'] = 
-                        isset($old_settings['chat_id']) ? $old_settings['chat_id'] : '';
-                }
-                
-                // Transfer old features
-                $feature_keys = array_keys(mni_get_features());
-                foreach ($feature_keys as $feature_key) {
-                    if (isset($old_settings[$feature_key])) {
-                        $new_settings['features'][$feature_key]['enabled'] = intval($old_settings[$feature_key]);
-                        if ($old_settings[$feature_key]) {
-                            $new_settings['features'][$feature_key]['channels'] = array($old_messenger);
-                        }
-                    }
-                }
-                
-                update_option('mni_settings', $new_settings);
-            }
-        }
-        
-        // Store the new version so the migration does not run again.
+function mni_migrate_legacy_settings() {
+    if (get_option('mni_legacy_migrated')) {
+        return;
+    }
+
+    $token   = (string) get_option('messengernotifier_token_eitaa_api', '');
+    $chat_id = (string) get_option('messengernotifier_eitaa_channel_id', '');
+
+    // Do not overwrite an Eitaa token already saved by the new version.
+    if ($token !== '' && $chat_id !== '' && !mni_get_setting('messengers.eitaa.bot_token', '')) {
+        $settings = mni_get_all_settings();
+
+        $settings['messengers']['eitaa'] = array(
+            'enabled'   => 1,
+            'bot_token' => $token,
+            'chat_id'   => $chat_id,
+        );
+
+        // Version 1.1 notified about new comments and orders.
+        $settings['features']['comment']['enabled']       = 1;
+        $settings['features']['woo_new_order']['enabled'] = 1;
+
+        update_option(MNI_SETTINGS, $settings);
         update_option('mni_settings_version', MNI_SETTINGS_VERSION);
     }
+
+    update_option('mni_legacy_migrated', 1);
 }
-add_action('admin_init', 'mni_migrate_settings');
+// Priority 1: before messengers (10) and features (20) are loaded.
+add_action('init', 'mni_migrate_legacy_settings', 1);
