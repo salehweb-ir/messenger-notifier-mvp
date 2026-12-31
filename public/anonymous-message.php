@@ -1,6 +1,6 @@
 <?php
 /**
- * Anonymous message form: shortcode, form templates and submit handler.
+ * Anonymous message form on the site: shortcode and submit handler.
  *
  * @package MniFree
  */
@@ -16,44 +16,13 @@ add_action('admin_post_mni_anonymous_message', 'mni_handle_anonymous_message');
 add_action('admin_post_nopriv_mni_anonymous_message', 'mni_handle_anonymous_message');
 
 /**
- * Get the form templates.
- * Add-ons can add more with the 'mni_form_templates' filter.
- *
- * @return array Template key => label and CSS file URL
- */
-function mni_get_form_templates() {
-    $labels = array(
-        'default' => __('پیش‌فرض', 'messengernotifier'),
-        'minimal' => __('ساده', 'messengernotifier'),
-        'soft' => __('ملایم', 'messengernotifier'),
-        'shadow' => __('سایه‌دار', 'messengernotifier'),
-        'dark' => __('تیره', 'messengernotifier'),
-    );
-
-    $templates = array();
-    foreach ($labels as $key => $label) {
-        $templates[$key] = array(
-            'label' => $label,
-            'css'   => MNI_FREE_URL . 'assets/css/forms/' . $key . '.css',
-        );
-    }
-
-    return apply_filters('mni_form_templates', $templates);
-}
-
-/**
  * Render the anonymous message form.
  *
  * @return string Form HTML
  */
 function mni_render_anonymous_form() {
     $templates = mni_get_form_templates();
-    $template  = mni_get_setting('form_template', 'default');
-
-    // The saved template may belong to an add-on that is no longer active.
-    if (!isset($templates[$template])) {
-        $template = 'default';
-    }
+    $template  = mni_get_selected_form_template();
 
     if (!empty($templates[$template]['css'])) {
         wp_enqueue_style(

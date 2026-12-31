@@ -68,6 +68,8 @@ function mni_sanitize_settings($input) {
         $output['features'][$key]['enabled'] = !empty($input['features'][$key]['enabled']) ? 1 : 0;
     }
 
+    $output = mni_sanitize_form_settings($output, $input);
+
     return $output;
 }
 
@@ -191,6 +193,8 @@ function mni_render_settings_page() {
                 </button>
                 <span id="mni_test_result" style="margin-right:10px; display:none;"></span>
             </div>
+
+            <?php mni_render_form_settings(); ?>
 
             <!-- ==================== categorize features ==================== -->
             <?php if (empty($sorted)): ?>

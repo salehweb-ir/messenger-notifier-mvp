@@ -39,6 +39,7 @@ require_once MNI_FREE_PATH . 'includes/helpers.php';
 require_once MNI_FREE_PATH . 'includes/functions.php';
 require_once MNI_FREE_PATH . 'includes/notifications.php';
 require_once MNI_FREE_PATH . 'includes/registry.php';
+require_once MNI_FREE_PATH . 'includes/form-templates.php';
 
 // Admin files: settings page, AJAX handlers and connection test.
 if (is_admin()) {
@@ -46,6 +47,7 @@ if (is_admin()) {
     require_once MNI_FREE_PATH . 'admin/ajax.php';
     require_once MNI_FREE_PATH . 'admin/test.php';
     require_once MNI_FREE_PATH . 'admin/logs.php';
+    require_once MNI_FREE_PATH . 'admin/form-settings.php';
 }
 
 // Front-end hooks.
