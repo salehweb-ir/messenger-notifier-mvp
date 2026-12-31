@@ -22,16 +22,23 @@ add_action('admin_post_nopriv_mni_anonymous_message', 'mni_handle_anonymous_mess
  * @return array Template key => label and CSS file URL
  */
 function mni_get_form_templates() {
-    return apply_filters('mni_form_templates', array(
-        'default' => array(
-            'label' => __('پیش‌فرض', 'messengernotifier'),
-            'css'   => MNI_FREE_URL . 'assets/css/forms/default.css',
-        ),
-        'minimal' => array(
-            'label' => __('ساده', 'messengernotifier'),
-            'css'   => MNI_FREE_URL . 'assets/css/forms/minimal.css',
-        ),
-    ));
+    $labels = array(
+        'default' => __('پیش‌فرض', 'messengernotifier'),
+        'minimal' => __('ساده', 'messengernotifier'),
+        'soft' => __('ملایم', 'messengernotifier'),
+        'shadow' => __('سایه‌دار', 'messengernotifier'),
+        'dark' => __('تیره', 'messengernotifier'),
+    );
+
+    $templates = array();
+    foreach ($labels as $key => $label) {
+        $templates[$key] = array(
+            'label' => $label,
+            'css'   => MNI_FREE_URL . 'assets/css/forms/' . $key . '.css',
+        );
+    }
+
+    return apply_filters('mni_form_templates', $templates);
 }
 
 /**

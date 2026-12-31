@@ -1,0 +1,78 @@
+/**
+ * Messenger Notifier form template: Soft
+ */
+.mni-form.mni-form--soft {
+    max-width: 600px;
+    margin: 2em auto;
+    box-sizing: border-box;
+}
+
+.mni-form.mni-form--soft *,
+.mni-form.mni-form--soft *::before,
+.mni-form.mni-form--soft *::after {
+    box-sizing: border-box;
+}
+
+.mni-form.mni-form--soft .mni-form__textarea {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    margin-top: 8px;
+    padding: 12px;
+    font: inherit;
+    resize: vertical;
+}
+
+.mni-form.mni-form--soft .mni-form__button {
+    padding: 10px 24px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mni-form.mni-form--soft .mni-form__notice {
+    padding: 10px 14px;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: #78350f;
+}
+
+.mni-form.mni-form--soft .mni-form__notice--sent {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #14532d;
+}
+
+.mni-form.mni-form--soft .mni-form__notice--error {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #7f1d1d;
+}
+
+.mni-form.mni-form--soft {
+    padding: 35px;
+    border-radius: 16px;
+    background: #fff;
+    color: #1e293b;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+}
+
+.mni-form.mni-form--soft .mni-form__textarea {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #1e293b;
+}
+
+.mni-form.mni-form--soft .mni-form__button {
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+}
+
+.mni-form.mni-form--soft .mni-form__button:hover,
+.mni-form.mni-form--soft .mni-form__button:focus-visible {
+    background: #1d4ed8;
+    color: #fff;
+}

@@ -1,0 +1,50 @@
+/**
+ * Messenger Notifier form template: Minimal, follows the theme styles
+ */
+.mni-form.mni-form--minimal {
+    max-width: 600px;
+    margin: 2em auto;
+    box-sizing: border-box;
+}
+
+.mni-form.mni-form--minimal *,
+.mni-form.mni-form--minimal *::before,
+.mni-form.mni-form--minimal *::after {
+    box-sizing: border-box;
+}
+
+.mni-form.mni-form--minimal .mni-form__textarea {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    margin-top: 8px;
+    padding: 12px;
+    font: inherit;
+    resize: vertical;
+}
+
+.mni-form.mni-form--minimal .mni-form__button {
+    padding: 10px 24px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.mni-form.mni-form--minimal .mni-form__notice {
+    padding: 10px 14px;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: #78350f;
+}
+
+.mni-form.mni-form--minimal .mni-form__notice--sent {
+    border-color: #16a34a;
+    background: #f0fdf4;
+    color: #14532d;
+}
+
+.mni-form.mni-form--minimal .mni-form__notice--error {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #7f1d1d;
+}
