@@ -43,7 +43,7 @@ function mni_handle_new_user($user_id, $userdata = array()) {
     $names = wp_roles()->get_names();
     $role  = ($slug && isset($names[$slug]))
         ? translate_user_role($names[$slug])
-        : __('نامشخص', 'mni-free');
+        : __('نامشخص', 'messengernotifier');
 
     // The message is plain text, so all tags are removed.
     $data = array(
@@ -52,7 +52,7 @@ function mni_handle_new_user($user_id, $userdata = array()) {
     );
     $data = apply_filters('mni_new_user_data', $data, $user);
 
-    $template = __("👤 کاربر جدید\n\nنام: {{display_name}}\nنقش: {{role}}", 'mni-free');
+    $template = __("👤 کاربر جدید\n\nنام: {{display_name}}\nنقش: {{role}}", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);
@@ -60,7 +60,7 @@ function mni_handle_new_user($user_id, $userdata = array()) {
     // admin_url() is used because the current visitor has no edit capability.
     $links = array(
         array(
-            'label' => __('🔗 مشاهده کاربر', 'mni-free'),
+            'label' => __('🔗 مشاهده کاربر', 'messengernotifier'),
             'url'   => admin_url('user-edit.php?user_id=' . (int) $user_id),
         ),
     );

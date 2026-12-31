@@ -22,10 +22,10 @@ function mni_run_connection_test($messenger_key, $bot_token = '', $chat_id = '')
     $messengers = mni_get_messengers();
 
     if (!isset($messengers[$messenger_key])) {
-        return array('success' => false, 'message' => __('پیام‌رسان نامعتبر است.', 'mni-free'));
+        return array('success' => false, 'message' => __('پیام‌رسان نامعتبر است.', 'messengernotifier'));
     }
     if (empty($bot_token) || empty($chat_id)) {
-        return array('success' => false, 'message' => __('توکن ربات یا شناسه چت تنظیم نشده است.', 'mni-free'));
+        return array('success' => false, 'message' => __('توکن ربات یا شناسه چت تنظیم نشده است.', 'messengernotifier'));
     }
 
     $messenger = $messengers[$messenger_key];
@@ -35,7 +35,7 @@ function mni_run_connection_test($messenger_key, $bot_token = '', $chat_id = '')
         require_once $messenger['file'];
     }
     if (!function_exists($messenger['function'])) {
-        return array('success' => false, 'message' => __('تابع ارسال یافت نشد.', 'mni-free'));
+        return array('success' => false, 'message' => __('تابع ارسال یافت نشد.', 'messengernotifier'));
     }
 
     $test_message = "✅ Test message from Messenger Notifier\n\n#test";
@@ -45,9 +45,9 @@ function mni_run_connection_test($messenger_key, $bot_token = '', $chat_id = '')
         'success' => $sent,
         'message' => sprintf(
             /* translators: %s: messenger name */
-            $sent ? __('✅ اتصال به %s برقرار شد.', 'mni-free')
+            $sent ? __('✅ اتصال به %s برقرار شد.', 'messengernotifier')
                   /* translators: %s: messenger name */
-                  : __('❌ خطا در اتصال به %s. تنظیمات را بررسی کنید.', 'mni-free'),
+                  : __('❌ خطا در اتصال به %s. تنظیمات را بررسی کنید.', 'messengernotifier'),
             $messenger['label']
         ),
     );
@@ -87,7 +87,7 @@ function mni_run_all_connection_tests($temp_settings = array()) {
         // Test only if both the token and the chat ID are filled.
         if (!empty($token) && !empty($chat)) {
             $results[$key] = array(
-                'label'  => $config['label'] . ($enabled ? '' : ' (' . __('غیرفعال', 'mni-free') . ')'),
+                'label'  => $config['label'] . ($enabled ? '' : ' (' . __('غیرفعال', 'messengernotifier') . ')'),
                 'result' => mni_run_connection_test($key, $token, $chat),
             );
         }
@@ -95,10 +95,10 @@ function mni_run_all_connection_tests($temp_settings = array()) {
 
     if (empty($results)) {
         $results['none'] = array(
-            'label'  => __('هیچ پیام‌رسانی', 'mni-free'),
+            'label'  => __('هیچ پیام‌رسانی', 'messengernotifier'),
             'result' => array(
                 'success' => false,
-                'message' => __('هیچ پیام‌رسانی با توکن و شناسه چت پر نشده است.', 'mni-free'),
+                'message' => __('هیچ پیام‌رسانی با توکن و شناسه چت پر نشده است.', 'messengernotifier'),
             ),
         );
     }

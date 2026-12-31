@@ -35,7 +35,7 @@ function mni_feature_core_update_init() {
 function mni_get_update_links() {
     return apply_filters('mni_update_links', array(
         array(
-            'label' => __('🔗 صفحه بروزرسانی‌ها', 'mni-free'),
+            'label' => __('🔗 صفحه بروزرسانی‌ها', 'messengernotifier'),
             'url'   => network_admin_url('update-core.php'),
         ),
     ));
@@ -58,13 +58,13 @@ function mni_handle_upgrade_complete($upgrader, $options) {
 
     // Bulk updates use the plural keys, single and automatic updates the singular ones.
     if ($options['type'] === 'core') {
-        $type  = __('🔄 هسته وردپرس', 'mni-free');
+        $type  = __('🔄 هسته وردپرس', 'messengernotifier');
         $count = 1;
     } elseif ($options['type'] === 'plugin') {
-        $type  = __('🧩 افزونه', 'mni-free');
+        $type  = __('🧩 افزونه', 'messengernotifier');
         $count = !empty($options['plugins']) ? count((array) $options['plugins']) : (int) !empty($options['plugin']);
     } elseif ($options['type'] === 'theme') {
-        $type  = __('🎨 قالب', 'mni-free');
+        $type  = __('🎨 قالب', 'messengernotifier');
         $count = !empty($options['themes']) ? count((array) $options['themes']) : (int) !empty($options['theme']);
     } else {
         return;
@@ -81,7 +81,7 @@ function mni_handle_upgrade_complete($upgrader, $options) {
     // Add-ons can use $options to add names, versions and other details.
     $data = apply_filters('mni_update_data', $data, $options, $upgrader);
 
-    $template = __("🔄 بروزرسانی انجام شد\n\n{{update_type}}: {{count}} مورد", 'mni-free');
+    $template = __("🔄 بروزرسانی انجام شد\n\n{{update_type}}: {{count}} مورد", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);
@@ -121,7 +121,7 @@ function mni_check_available_updates() {
     );
     $data = apply_filters('mni_update_report_data', $data, $plugins, $themes, $core);
 
-    $template = __("⚠️ بروزرسانی‌های موجود\n\nهسته: {{core_count}}\nافزونه‌ها: {{plugin_count}}\nقالب‌ها: {{theme_count}}", 'mni-free');
+    $template = __("⚠️ بروزرسانی‌های موجود\n\nهسته: {{core_count}}\nافزونه‌ها: {{plugin_count}}\nقالب‌ها: {{theme_count}}", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, 'core_update_report');
 
     $message = mni_build_message($template, $data, $feature_key);

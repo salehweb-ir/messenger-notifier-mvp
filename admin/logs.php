@@ -22,8 +22,8 @@ add_action('admin_post_mni_clear_error_log', 'mni_handle_clear_error_log');
 function mni_add_logs_menu() {
     add_submenu_page(
         'mni-settings',
-        __('خطاهای اخیر', 'mni-free'),
-        __('خطاهای اخیر', 'mni-free'),
+        __('خطاهای اخیر', 'messengernotifier'),
+        __('خطاهای اخیر', 'messengernotifier'),
         'manage_options',
         'mni-error-log',
         'mni_render_logs_page'
@@ -45,23 +45,23 @@ function mni_render_logs_page() {
     $format     = get_option('date_format') . ' ' . get_option('time_format');
     ?>
     <div class="wrap">
-        <h1><?php esc_html_e('خطاهای اخیر', 'mni-free'); ?></h1>
+        <h1><?php esc_html_e('خطاهای اخیر', 'messengernotifier'); ?></h1>
 
         <?php if (isset($_GET['mni_cleared'])) : ?>
             <div class="notice notice-success is-dismissible">
-                <p><?php esc_html_e('خطاها پاک شدند.', 'mni-free'); ?></p>
+                <p><?php esc_html_e('خطاها پاک شدند.', 'messengernotifier'); ?></p>
             </div>
         <?php endif; ?>
 
         <?php if (empty($errors)) : ?>
-            <p><?php esc_html_e('خطایی ثبت نشده است.', 'mni-free'); ?></p>
+            <p><?php esc_html_e('خطایی ثبت نشده است.', 'messengernotifier'); ?></p>
         <?php else : ?>
             <table class="widefat striped">
                 <thead>
                     <tr>
-                        <th scope="col"><?php esc_html_e('تاریخ', 'mni-free'); ?></th>
-                        <th scope="col"><?php esc_html_e('پیام‌رسان', 'mni-free'); ?></th>
-                        <th scope="col"><?php esc_html_e('شرح خطا', 'mni-free'); ?></th>
+                        <th scope="col"><?php esc_html_e('تاریخ', 'messengernotifier'); ?></th>
+                        <th scope="col"><?php esc_html_e('پیام‌رسان', 'messengernotifier'); ?></th>
+                        <th scope="col"><?php esc_html_e('شرح خطا', 'messengernotifier'); ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,7 +82,7 @@ function mni_render_logs_page() {
                 <input type="hidden" name="action" value="mni_clear_error_log">
                 <?php
                 wp_nonce_field('mni_clear_error_log');
-                submit_button(__('پاک‌کردن خطاها', 'mni-free'), 'delete');
+                submit_button(__('پاک‌کردن خطاها', 'messengernotifier'), 'delete');
                 ?>
             </form>
         <?php endif; ?>
@@ -97,7 +97,7 @@ function mni_render_logs_page() {
  */
 function mni_handle_clear_error_log() {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('دسترسی ندارید.', 'mni-free'), '', array('response' => 403));
+        wp_die(esc_html__('دسترسی ندارید.', 'messengernotifier'), '', array('response' => 403));
     }
     check_admin_referer('mni_clear_error_log');
 

@@ -66,14 +66,14 @@ function mni_send_post_notification($post) {
     );
     $data = apply_filters('mni_post_data', $data, $post);
 
-    $template = __("📰 انتشار جدید\n\nنوع: {{type}}\nعنوان: {{title}}\nنویسنده: {{author}}", 'mni-free');
+    $template = __("📰 انتشار جدید\n\nنوع: {{type}}\nعنوان: {{title}}\nنویسنده: {{author}}", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);
     $message = mni_add_post_type_hashtag($message, $post->post_type);
 
     $links = array(
-        array('label' => __('🔗 مشاهده', 'mni-free'), 'url' => get_permalink($post->ID)),
+        array('label' => __('🔗 مشاهده', 'messengernotifier'), 'url' => get_permalink($post->ID)),
     );
     $links = apply_filters('mni_post_links', $links, $post);
 

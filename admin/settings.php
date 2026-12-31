@@ -10,8 +10,8 @@ if (!defined('ABSPATH')) {
 
 function mni_add_admin_menu() {
     add_menu_page(
-        __('تنظیمات پیام‌رسان من', 'mni-free'),
-        __('پیام‌رسان من', 'mni-free'),
+        __('تنظیمات پیام‌رسان من', 'messengernotifier'),
+        __('پیام‌رسان من', 'messengernotifier'),
         'manage_options',
         'mni-settings',
         'mni_render_settings_page',
@@ -21,8 +21,8 @@ function mni_add_admin_menu() {
 
     add_submenu_page(
         'mni_settings',
-        __( 'settings', 'messenger-notifier' ),
-        __( 'settings', 'messenger-notifier' ),
+        __( 'settings', 'messengernotifier' ),
+        __( 'settings', 'messengernotifier' ),
         'manage_options', 'mni-settings',
         'mni_render_settings_page'
     );
@@ -131,14 +131,14 @@ function mni_render_settings_page() {
 
     ?>
     <div class="wrap">
-        <h1><?php echo esc_html__('تنظیمات پیام‌رسان من', 'mni-free'); ?></h1>
+        <h1><?php echo esc_html__('تنظیمات پیام‌رسان من', 'messengernotifier'); ?></h1>
         <p class="description" style="font-size:14px;">
-            <?php echo esc_html__('با ما سریع‌تر از اتفاقات سایت‌تون مطلع بشوید 🏎', 'mni-free'); ?>
+            <?php echo esc_html__('با ما سریع‌تر از اتفاقات سایت‌تون مطلع بشوید 🏎', 'messengernotifier'); ?>
         </p>
 
         <?php if (isset($_GET['settings-updated'])): ?>
             <div class="notice notice-success is-dismissible">
-                <p><?php esc_html_e('تنظیمات با موفقیت ذخیره شد.', 'mni-free'); ?></p>
+                <p><?php esc_html_e('تنظیمات با موفقیت ذخیره شد.', 'messengernotifier'); ?></p>
             </div>
         <?php endif; ?>
 
@@ -147,8 +147,8 @@ function mni_render_settings_page() {
 
             <!-- ==================== messengers ==================== -->
             <div class="mni-section" style="background:#fff; border:1px solid #ccd0d4; padding:20px; margin:20px 0; border-radius:4px;">
-                <h2 style="margin-top:0;"><?php esc_html_e('📡 پیام‌رسان‌ها', 'mni-free'); ?></h2>
-                <p class="description"><?php esc_html_e('اعلان‌ها به طور خودکار به همه پیام‌رسان‌های فعال ارسال می‌شوند.', 'mni-free'); ?></p>
+                <h2 style="margin-top:0;"><?php esc_html_e('📡 پیام‌رسان‌ها', 'messengernotifier'); ?></h2>
+                <p class="description"><?php esc_html_e('اعلان‌ها به طور خودکار به همه پیام‌رسان‌های فعال ارسال می‌شوند.', 'messengernotifier'); ?></p>
                 
                 <table class="form-table">
                     <?php foreach ($messengers as $key => $messenger): ?>
@@ -167,18 +167,18 @@ function mni_render_settings_page() {
                                        name="mni_settings[messengers][<?php echo esc_attr($key); ?>][bot_token]" 
                                        value="<?php echo esc_attr(mni_get_setting("messengers.{$key}.bot_token", '')); ?>" 
                                        class="regular-text" dir="ltr" 
-                                       placeholder="<?php esc_attr_e('توکن ربات', 'mni-free'); ?>" />
+                                       placeholder="<?php esc_attr_e('توکن ربات', 'messengernotifier'); ?>" />
                                 <br><br>
                                 <input type="text" 
                                        name="mni_settings[messengers][<?php echo esc_attr($key); ?>][chat_id]" 
                                        value="<?php echo esc_attr(mni_get_setting("messengers.{$key}.chat_id", '')); ?>" 
                                        class="regular-text" dir="ltr" 
-                                       placeholder="<?php esc_attr_e('شناسه چت', 'mni-free'); ?>" />
+                                       placeholder="<?php esc_attr_e('شناسه چت', 'messengernotifier'); ?>" />
                                 <p class="description">
                                     <?php if ($key === 'bale'): ?>
-                                        🔗 <a href="https://ble.ir/botfather" target="_blank"><?php esc_html_e('دریافت توکن از BotFather بله', 'mni-free'); ?></a>
+                                        🔗 <a href="https://ble.ir/botfather" target="_blank"><?php esc_html_e('دریافت توکن از BotFather بله', 'messengernotifier'); ?></a>
                                     <?php elseif ($key === 'eitaa'): ?>
-                                        🔗 <a href="https://eitaayar.ir" target="_blank"><?php esc_html_e('دریافت توکن از پنل ایتا', 'mni-free'); ?></a>
+                                        🔗 <a href="https://eitaayar.ir" target="_blank"><?php esc_html_e('دریافت توکن از پنل ایتا', 'messengernotifier'); ?></a>
                                     <?php endif; ?>
                                 </p>
                             </td>
@@ -187,20 +187,20 @@ function mni_render_settings_page() {
                 </table>
                 
                 <button type="button" id="mni_test_connection" class="button button-secondary">
-                    <?php esc_html_e('🧪 تست اتصال', 'mni-free'); ?>
+                    <?php esc_html_e('🧪 تست اتصال', 'messengernotifier'); ?>
                 </button>
                 <span id="mni_test_result" style="margin-right:10px; display:none;"></span>
             </div>
 
             <!-- ==================== categorize features ==================== -->
             <?php if (empty($sorted)): ?>
-                <p><?php esc_html_e('هیچ ویژگی قابل استفاده‌ای یافت نشد.', 'mni-free'); ?></p>
+                <p><?php esc_html_e('هیچ ویژگی قابل استفاده‌ای یافت نشد.', 'messengernotifier'); ?></p>
             <?php else: ?>
                 <?php foreach ($sorted as $category => $cat_features): 
                     $style = mni_get_category_style($category);
                     $total = count($cat_features);
                     $desc_parts = array();
-                    $desc_parts[] = sprintf(__('%d ویژگی', 'mni-free'), $total);
+                    $desc_parts[] = sprintf(__('%d ویژگی', 'messengernotifier'), $total);
                     ?>
                     <div class="mni-category-section" style="background:#fff; border:1px solid #ccd0d4; padding:20px; margin:20px 0; border-radius:4px; border-right:4px solid <?php echo esc_attr($style['color']); ?>;">
                         <h2 style="margin-top:0; color:<?php echo esc_attr($style['color']); ?>;">

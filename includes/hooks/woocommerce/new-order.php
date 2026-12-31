@@ -64,7 +64,7 @@ function mni_handle_new_order($order_id) {
         return;
     }
 
-    $template = __("🛒 سفارش جدید\n\n🔢 شماره: {{order_id}}\n👤 مشتری: {{customer}}\n💰 مبلغ: {{total}}\n📌 وضعیت: {{status}}", 'mni-free');
+    $template = __("🛒 سفارش جدید\n\n🔢 شماره: {{order_id}}\n👤 مشتری: {{customer}}\n💰 مبلغ: {{total}}\n📌 وضعیت: {{status}}", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);

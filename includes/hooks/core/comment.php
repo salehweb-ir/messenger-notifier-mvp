@@ -51,27 +51,27 @@ function mni_handle_comment_posted($comment_id, $comment_approved, $commentdata)
         '{{author}}'  => wp_strip_all_tags($comment->comment_author),
         '{{status}}'  => mni_get_comment_status_label($comment_approved),
         '{{content}}' => mb_strimwidth($content, 0, 150, '...', 'UTF-8'),
-        '{{notice}}'  => $is_pending ? "\n\n" . __('⚠️ این دیدگاه در انتظار تأیید است.', 'mni-free') : '',
+        '{{notice}}'  => $is_pending ? "\n\n" . __('⚠️ این دیدگاه در انتظار تأیید است.', 'messengernotifier') : '',
     );
     $data = apply_filters('mni_comment_data', $data, $comment);
 
-    $template = __("🔔 دیدگاه جدید\n\n👤 نویسنده: {{author}}\n📌 وضعیت: {{status}}\n\n💬 دیدگاه:\n{{content}}{{notice}}", 'mni-free');
+    $template = __("🔔 دیدگاه جدید\n\n👤 نویسنده: {{author}}\n📌 وضعیت: {{status}}\n\n💬 دیدگاه:\n{{content}}{{notice}}", 'messengernotifier');
     $template = apply_filters('mni_message_template', $template, $feature_key);
 
     $message = mni_build_message($template, $data, $feature_key);
 
     // Each messenger formats the links in its own way.
     $links = array(
-        array('label' => __('🔗 مشاهده دیدگاه', 'mni-free'), 'url' => get_comment_link($comment)),
+        array('label' => __('🔗 مشاهده دیدگاه', 'messengernotifier'), 'url' => get_comment_link($comment)),
     );
 
     if ($is_pending) {
         // These URLs open the WordPress confirmation screen, so no nonce is needed.
         $base = admin_url('comment.php?c=' . (int) $comment_id . '&action=');
 
-        $links[] = array('label' => __('✅ تأیید', 'mni-free'), 'url' => $base . 'approve');
-        $links[] = array('label' => __('🚫 علامت به عنوان هرزنامه', 'mni-free'), 'url' => $base . 'spam');
-        $links[] = array('label' => __('🗑️ حذف', 'mni-free'), 'url' => $base . 'trash');
+        $links[] = array('label' => __('✅ تأیید', 'messengernotifier'), 'url' => $base . 'approve');
+        $links[] = array('label' => __('🚫 علامت به عنوان هرزنامه', 'messengernotifier'), 'url' => $base . 'spam');
+        $links[] = array('label' => __('🗑️ حذف', 'messengernotifier'), 'url' => $base . 'trash');
     }
 
     mni_send_notification($feature_key, $message, $links);
@@ -87,12 +87,12 @@ function mni_get_comment_status_label($status) {
     switch ((string) $status) {
         case '1':
         case 'approved':
-            return __('✅ تأیید شده', 'mni-free');
+            return __('✅ تأیید شده', 'messengernotifier');
         case '0':
         case 'hold':
-            return __('⏳ در انتظار تأیید', 'mni-free');
+            return __('⏳ در انتظار تأیید', 'messengernotifier');
         case 'spam':
-            return __('🚫 هرزنامه', 'mni-free');
+            return __('🚫 هرزنامه', 'messengernotifier');
         default:
             return '❓ ' . $status;
     }

@@ -32,7 +32,7 @@ function mni_woo_get_order_details($order_id, $feature_key = 'woo_new_order') {
 
     $customer = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
     if ($customer === '') {
-        $customer = __('نامشخص', 'mni-free');
+        $customer = __('نامشخص', 'messengernotifier');
     }
 
     $items = array();
@@ -74,7 +74,7 @@ function mni_woo_get_order_links($order_id, $feature_key = 'woo_new_order') {
     }
 
     $links = array(
-        array('label' => __('🔗 مشاهده سفارش', 'mni-free'), 'url' => $order->get_edit_order_url()),
+        array('label' => __('🔗 مشاهده سفارش', 'messengernotifier'), 'url' => $order->get_edit_order_url()),
     );
 
     return apply_filters('mni_woo_order_links', $links, $order, $feature_key);

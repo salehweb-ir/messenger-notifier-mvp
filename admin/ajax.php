@@ -20,10 +20,10 @@ add_action('wp_ajax_mni_test_all_connections', 'mni_ajax_test_all_connections');
  */
 function mni_ajax_test_all_connections() {
     if (!check_ajax_referer('mni_test_connection_nonce', 'nonce', false)) {
-        wp_send_json_error(array('message' => __('خطای امنیتی.', 'mni-free')));
+        wp_send_json_error(array('message' => __('خطای امنیتی.', 'messengernotifier')));
     }
     if (!current_user_can('manage_options')) {
-        wp_send_json_error(array('message' => __('دسترسی ندارید.', 'mni-free')));
+        wp_send_json_error(array('message' => __('دسترسی ندارید.', 'messengernotifier')));
     }
 
     // Unsaved values sent by the form. Every field is sanitized below.

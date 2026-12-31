@@ -19,12 +19,12 @@ if (!defined('ABSPATH')) {
 function mni_get_messengers() {
     return apply_filters('mni_register_messengers', array(
         'eitaa' => array(
-            'label'    => __('ایتا', 'mni-free'),
+            'label'    => __('ایتا', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/messenger/eitaa.php',
             'function' => 'mni_send_message_eitaa',
         ),
         'bale'  => array(
-            'label'    => __('بله', 'mni-free'),
+            'label'    => __('بله', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/messenger/bale.php',
             'function' => 'mni_send_message_bale',
         ),
@@ -42,35 +42,35 @@ function mni_get_messengers() {
 function mni_get_core_features() {
     return array(
         'comment' => array(
-            'label'    => __('ثبت نظر جدید', 'mni-free'),
+            'label'    => __('ثبت نظر جدید', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/core/comment.php',
             'function' => 'mni_feature_comment_init',
             'hook'     => array('name' => '', 'type' => ''),
             'category' => 'core',
         ),
         'new_user' => array(
-            'label'    => __('ثبت‌نام کاربر جدید', 'mni-free'),
+            'label'    => __('ثبت‌نام کاربر جدید', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/core/new-user.php',
             'function' => 'mni_feature_new_user_init',
             'hook'     => array('name' => '', 'type' => ''),
             'category' => 'core',
         ),
         'post_publish' => array(
-            'label'    => __('انتشار پست جدید', 'mni-free'),
+            'label'    => __('انتشار پست جدید', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/core/post-publish.php',
             'function' => 'mni_feature_post_publish_init',
             'hook'     => array('name' => '', 'type' => ''),
             'category' => 'core',
         ),
         'core_update' => array(
-            'label'    => __('بروزرسانی‌های وردپرس', 'mni-free'),
+            'label'    => __('بروزرسانی‌های وردپرس', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/core/core-update.php',
             'function' => 'mni_feature_core_update_init',
             'hook'     => array('name' => '', 'type' => ''),
             'category' => 'core',
         ),
         'woo_new_order' => array(
-            'label'    => __('سفارش جدید ووکامرس', 'mni-free'),
+            'label'    => __('سفارش جدید ووکامرس', 'messengernotifier'),
             'file'     => MNI_FREE_PATH . 'includes/hooks/woocommerce/new-order.php',
             'function' => 'mni_feature_woo_new_order_init',
             'hook'     => array('name' => 'WooCommerce', 'type' => 'class'),

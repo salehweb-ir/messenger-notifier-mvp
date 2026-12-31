@@ -57,7 +57,7 @@ require_once MNI_FREE_PATH . 'public/hooks.php';
  * Loads the translation files from the languages directory.
  */
 function mni_free_init() {
-    load_plugin_textdomain('messenger-notifier',false,dirname(MNI_FREE_BASENAME) . '/languages');
+    load_plugin_textdomain('messengernotifier',false,dirname(MNI_FREE_BASENAME) . '/languages');
 }
 add_action('plugins_loaded', 'mni_free_init');
 
