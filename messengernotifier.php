@@ -8,7 +8,7 @@
  * Plugin URI: https://eitaa.com/messengernotifier
  * License: GPL v3
  * License URI: https://www.gnu.org/licenses/gpl-3.0.en.html
- * Text Domain: messenger-notifier
+ * Text Domain: messengernotifier
  * Domain Path: /languages
  * Requires at least: 7.0
  * Requires PHP: 7.4
@@ -48,7 +48,7 @@ if (is_admin()) {
     require_once MNI_FREE_PATH . 'admin/test.php';
     require_once MNI_FREE_PATH . 'admin/logs.php';
     require_once MNI_FREE_PATH . 'admin/form-settings.php';
-    require_once MNI_FREE_PATH . 'admin/form-notices.php';
+    require_once MNI_FREE_PATH . 'admin/notices.php';
 }
 
 // Front-end hooks.
