@@ -49,7 +49,7 @@ function mni_render_form_settings() {
         </p>
         <p class="description">
             <?php esc_html_e('برای نمایش فرم، این کد کوتاه را در برگه قرار دهید:', 'messengernotifier'); ?>
-            <code dir="ltr">[messengernotifier_default_template]</code>
+            <code dir="ltr">[messengernotifier]</code>
         </p>
     </div>
     <?php

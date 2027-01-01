@@ -17,7 +17,7 @@ Messenger Notifier lets your visitors send you anonymous messages, and informs y
 
 = Anonymous message form =
 
-* Create the form page from the settings, or use the shortcode `[messengernotifier_default_template]`
+* Add the form to any page with the shortcode `[messengernotifier]`
 * Five form templates
 * Basic spam protection: a hidden field and one message per minute
 
@@ -37,7 +37,7 @@ Notifications are sent to one messenger. Recent sending errors are listed in the
 2. Open the plugin settings from the dashboard menu.
 3. Enable Eitaa or Bale, enter the bot token and chat ID, then test the connection.
 4. Save the settings and choose your notifications.
-5. To receive anonymous messages, create the form page in the form tab.
+5. To receive anonymous messages, add the shortcode `[messengernotifier]` to a page.
 
 = Bot token =
 
@@ -110,9 +110,6 @@ If you use a caching plugin, exclude the form page from the cache.
 
 = 1.0 =
 * Added WooCommerce order notifications.
-
-= 0.2 =
-* Added page title and slug settings.
 
 = 0.1 =
 * Initial release.

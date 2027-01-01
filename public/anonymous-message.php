@@ -11,6 +11,7 @@ if (!defined('ABSPATH')) {
 }
 
 // The shortcode of version 1.1 is kept, so existing pages keep working.
+add_shortcode('messengernotifier', 'mni_render_anonymous_form');
 add_shortcode('messengernotifier_default_template', 'mni_render_anonymous_form');
 add_action('admin_post_mni_anonymous_message', 'mni_handle_anonymous_message');
 add_action('admin_post_nopriv_mni_anonymous_message', 'mni_handle_anonymous_message');
