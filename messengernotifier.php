@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name: messenger-notifier
- * Description: sends action results to Iranian messengers by API
+ * Plugin Name: Messenger Notifier
+ * Description: Sends WordPress action results to Iranian messengers through their APIs.
  * Version: 2.0.0
  * Author: Salehweb
  * Author URI: https://salehweb.ir
@@ -62,7 +62,7 @@ require_once MNI_FREE_PATH . 'public/anonymous-message.php';
 function mni_free_init() {
     load_plugin_textdomain('messengernotifier',false,dirname(MNI_FREE_BASENAME) . '/languages');
 }
-add_action('plugins_loaded', 'mni_free_init');
+add_action('init', 'mni_free_init', 0);
 
     // Lifecycle hooks must be registered when the main file is loaded.
     register_activation_hook(__FILE__, 'mni_free_activate');
