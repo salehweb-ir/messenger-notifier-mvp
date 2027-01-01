@@ -19,11 +19,13 @@ function mni_add_admin_menu() {
         30
     );
 
+    // Rename the first submenu item of the plugin menu.
     add_submenu_page(
-        'mni_settings',
-        __( 'settings', 'messengernotifier' ),
-        __( 'settings', 'messengernotifier' ),
-        'manage_options', 'mni-settings',
+        'mni-settings',
+        __('تنظیمات', 'messengernotifier'),
+        __('تنظیمات', 'messengernotifier'),
+        'manage_options',
+        'mni-settings',
         'mni_render_settings_page'
     );
 
@@ -111,7 +113,43 @@ function mni_filter_available_features($features) {
     }
     return $available;
 }
+/**
+ * Get the title of a feature category.
+ *
+ * @param string $category Category key
+ * @return string
+ */
+function mni_get_category_label($category) {
+    $labels = apply_filters('mni_category_labels', array(
+        'core'        => __('وردپرس', 'messengernotifier'),
+        'woocommerce' => __('ووکامرس', 'messengernotifier'),
+    ));
 
+    return isset($labels[$category]) ? $labels[$category] : $category;
+}
+
+/**
+ * Load the styles and scripts of the settings page only.
+ *
+ * @param string $hook Current admin page
+ * @return void
+ */
+function mni_enqueue_settings_assets($hook) {
+    if ($hook !== 'toplevel_page_mni-settings') {
+        return;
+    }
+
+    wp_enqueue_style('mni-admin-style', MNI_FREE_URL . 'assets/css/admin.css', array(), MNI_FREE_VERSION);
+    wp_enqueue_script('mni-admin-script', MNI_FREE_URL . 'assets/js/admin.js', array('jquery'), MNI_FREE_VERSION, true);
+}
+add_action('admin_enqueue_scripts', 'mni_enqueue_settings_assets');
+
+/**
+ * Display the settings page with tabs.
+ * All tabs are in one form, so saving keeps the values of every tab.
+ *
+ * @return void
+ */
 function mni_render_settings_page() {
     $messengers = mni_get_messengers();
     $features   = mni_get_features();    //all features
@@ -131,6 +169,12 @@ function mni_render_settings_page() {
         $sorted[$cat] = $feat;
     }
 
+    // Add-ons add a tab here and print it on 'mni_settings_tab_{key}'.
+    $tabs = apply_filters('mni_settings_tabs', array(
+        'messengers' => __('پیام‌رسان‌ها', 'messengernotifier'),
+        'features'   => __('اعلان‌ها', 'messengernotifier'),
+        'form'       => __('فرم پیام ناشناس', 'messengernotifier'),
+    ));
     ?>
     <div class="wrap">
         <h1><?php echo esc_html__('تنظیمات پیام‌رسان من', 'messengernotifier'); ?></h1>
@@ -144,13 +188,22 @@ function mni_render_settings_page() {
             </div>
         <?php endif; ?>
 
+        <h2 class="nav-tab-wrapper mni-tabs">
+            <?php foreach ($tabs as $tab => $label): ?>
+                <a href="#<?php echo esc_attr($tab); ?>" class="nav-tab" data-tab="<?php echo esc_attr($tab); ?>">
+                    <?php echo esc_html($label); ?>
+                </a>
+            <?php endforeach; ?>
+        </h2>
+
         <form method="post" action="options.php">
             <?php settings_fields('mni_settings_group'); ?>
 
+            <div class="mni-tab-panel" data-tab="messengers">
             <!-- ==================== messengers ==================== -->
             <div class="mni-section" style="background:#fff; border:1px solid #ccd0d4; padding:20px; margin:20px 0; border-radius:4px;">
                 <h2 style="margin-top:0;"><?php esc_html_e('📡 پیام‌رسان‌ها', 'messengernotifier'); ?></h2>
-                <p class="description"><?php esc_html_e('اعلان‌ها به طور خودکار به همه پیام‌رسان‌های فعال ارسال می‌شوند.', 'messengernotifier'); ?></p>
+                <p class="description"><?php esc_html_e('اعلان‌ها به اولین پیام‌رسان فعال ارسال می‌شوند.', 'messengernotifier'); ?></p>
                 
                 <table class="form-table">
                     <?php foreach ($messengers as $key => $messenger): ?>
@@ -165,7 +218,7 @@ function mni_render_settings_page() {
                                 </label>
                             </th>
                             <td>
-                                <input type="text" 
+                                <input type="password" autocomplete="new-password"
                                        name="mni_settings[messengers][<?php echo esc_attr($key); ?>][bot_token]" 
                                        value="<?php echo esc_attr(mni_get_setting("messengers.{$key}.bot_token", '')); ?>" 
                                        class="regular-text" dir="ltr" 
@@ -193,9 +246,9 @@ function mni_render_settings_page() {
                 </button>
                 <span id="mni_test_result" style="margin-right:10px; display:none;"></span>
             </div>
+            </div>
 
-            <?php mni_render_form_settings(); ?>
-
+            <div class="mni-tab-panel" data-tab="features">
             <!-- ==================== categorize features ==================== -->
             <?php if (empty($sorted)): ?>
                 <p><?php esc_html_e('هیچ ویژگی قابل استفاده‌ای یافت نشد.', 'messengernotifier'); ?></p>
@@ -208,7 +261,7 @@ function mni_render_settings_page() {
                     ?>
                     <div class="mni-category-section" style="background:#fff; border:1px solid #ccd0d4; padding:20px; margin:20px 0; border-radius:4px; border-right:4px solid <?php echo esc_attr($style['color']); ?>;">
                         <h2 style="margin-top:0; color:<?php echo esc_attr($style['color']); ?>;">
-                            <?php echo esc_html($style['icon'] . ' ' . $category); ?>
+                            <?php echo esc_html($style['icon'] . ' ' . mni_get_category_label($category)); ?>
                         </h2>
                         <p class="description" style="margin-bottom:15px;"><?php echo esc_html(implode(' ', $desc_parts)); ?></p>
                         
@@ -245,28 +298,22 @@ function mni_render_settings_page() {
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
+            </div>
+
+            <div class="mni-tab-panel" data-tab="form">
+                <?php mni_render_form_settings(); ?>
+            </div>
+
+            <?php foreach (array_diff(array_keys($tabs), array('messengers', 'features', 'form')) as $tab): ?>
+                <div class="mni-tab-panel" data-tab="<?php echo esc_attr($tab); ?>">
+                    <?php do_action('mni_settings_tab_' . $tab); ?>
+                </div>
+            <?php endforeach; ?>
 
             <?php submit_button(); ?>
         </form>
+
+        <input type="hidden" id="mni_ajax_nonce" value="<?php echo esc_attr(wp_create_nonce('mni_test_connection_nonce')); ?>">
     </div>
     <?php
-	// loading css & js
-wp_enqueue_style(
-    'mni-admin-style',
-    MNI_FREE_URL . 'assets/css/admin.css',
-    array(),
-    MNI_FREE_VERSION
-);
-
-wp_enqueue_script(
-    'mni-admin-script',
-    MNI_FREE_URL . 'assets/js/admin.js',
-    array('jquery'),
-    MNI_FREE_VERSION,
-    true
-);
-
-// create nonce for ajax
-$ajax_nonce = wp_create_nonce('mni_test_connection_nonce');
-echo '<input type="hidden" id="mni_ajax_nonce" value="' . esc_attr($ajax_nonce) . '" />';
 }

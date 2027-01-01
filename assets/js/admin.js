@@ -3,6 +3,31 @@
 
   $(document).ready(function() {
 
+    // ========== Tabs ==========
+    // Without JavaScript all panels stay visible.
+    const $tabs = $('.mni-tabs .nav-tab');
+    const $panels = $('.mni-tab-panel');
+
+    function showTab(tab) {
+      if (!$tabs.filter('[data-tab="' + tab + '"]').length) {
+        tab = $tabs.first().data('tab');
+      }
+      $tabs.removeClass('nav-tab-active').filter('[data-tab="' + tab + '"]').addClass('nav-tab-active');
+      $panels.hide().filter('[data-tab="' + tab + '"]').show();
+
+      // Remembered, so the same tab is open after saving.
+      try { sessionStorage.setItem('mniTab', tab); } catch (e) {}
+    }
+
+    $tabs.on('click', function(e) {
+      e.preventDefault();
+      showTab($(this).data('tab'));
+    });
+
+    let savedTab = '';
+    try { savedTab = sessionStorage.getItem('mniTab'); } catch (e) {}
+    showTab(savedTab);
+
     // ========== تست اتصال ==========
     $('#mni_test_connection').on('click', function(e) {
       e.preventDefault();
