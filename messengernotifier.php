@@ -48,6 +48,7 @@ if (is_admin()) {
     require_once MNI_FREE_PATH . 'admin/test.php';
     require_once MNI_FREE_PATH . 'admin/logs.php';
     require_once MNI_FREE_PATH . 'admin/form-settings.php';
+    require_once MNI_FREE_PATH . 'admin/form-notices.php';
 }
 
 // Front-end hooks.
